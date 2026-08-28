@@ -47,9 +47,11 @@ mismatch — it's on you.
 ## Thermals and background load
 
 A thin laptop that throttles under sustained all-core load *is slower*
-under sustained all-core load — that's a real property worth grading.
-But if you want a clean, repeatable number rather than a
-whatever-state-it-was-in number:
+under sustained all-core load — that's a real property worth measuring,
+and [`loadbearer soak`](Benchmark-Methodology#soak-sustained-load) is the
+dedicated test for it (throughput retained vs the unthrottled peak). The
+graded burst benchmarks, by contrast, want a clean, repeatable number
+rather than a whatever-state-it-was-in one:
 
 - Run on mains power, not battery (power profiles cap clocks).
 - Let the machine cool between runs.
@@ -146,13 +148,12 @@ correct.
 - **Anything in the overall grade about network.** Even the loopback
   `network` score is kept out of the overall — it's dominated by the OS
   and any EDR, not the hardware (see below).
-- **Sustained thermal behaviour as its own metric.** A `thorough` run
-  is a few minutes per component, long enough to catch throttling as
-  lower scores and higher variance, but there's no dedicated
-  "how does it do after 30 minutes flat out" test.
-- **Multi-threaded memory bandwidth.** The memory subtests are
-  single-threaded (see
-  [Benchmark Methodology](Benchmark-Methodology#memory)).
+- **Package temperature and fan behaviour.** The opt-in
+  [soak test](Benchmark-Methodology#soak-sustained-load) infers
+  throttling from a falling throughput and clock over a sustained
+  all-core load; it reads no thermal sensor, and it runs for a minute or
+  two by default rather than "30 minutes flat out" (raise `--duration`
+  if you need longer). It is not folded into the grade.
 - **Real-world application performance.** The kernels are
   representative microbenchmarks, not a compile, an encode, or a game.
   They rank hardware; they don't predict how long your specific

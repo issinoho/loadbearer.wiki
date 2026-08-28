@@ -102,6 +102,13 @@ baseline.
   says the machines are "effectively equal". For three or more it's a
   ranked list with each machine's gap to the leader.
 
+If every file carries [`--soak`](Benchmark-Methodology#soak-sustained-load)
+data, a `SUSTAINED LOAD` block appears below the overall: each machine's
+steady-state throughput (with a `±percent` to the reference) and its
+steady-state as a percentage of *its own* peak. It is shown, not folded
+into the verdict — like the `network` component, it is not a hardware
+grade.
+
 ## Warnings
 
 `compare` prints a `!` line for anything that undermines the
