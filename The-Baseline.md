@@ -20,9 +20,12 @@ laptop** — 8-core mobile CPU, dual-channel LPDDR4x, a Gen3 NVMe SSD:
 | cpu | float_multi | 70000 MFLOP/s |
 | cpu | hash | 4200 MiB/s |
 | cpu | compress | 68 MiB/s |
+| cpu | aes_gcm | 1800 MiB/s |
+| cpu | sha256 | 1800 MiB/s |
 | memory | bw_read | 22 GiB/s |
 | memory | bw_write | 16 GiB/s |
 | memory | bw_copy | 14 GiB/s |
+| memory | bw_read_mt | 28 GiB/s |
 | memory | latency | 95 ns |
 | disk | seq_write | 1500 MiB/s |
 | disk | seq_read | 3000 MiB/s |

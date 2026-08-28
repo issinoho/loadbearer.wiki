@@ -35,7 +35,7 @@ multiplier:
 
 ## CPU
 
-Six subtests. All rates are relative measures — the absolute op-counts
+Eight subtests. All rates are relative measures — the absolute op-counts
 below are labels, and since the baseline is captured with the same
 kernels, the ratio is what matters.
 
@@ -47,6 +47,8 @@ kernels, the ratio is what matters.
 | Float, all cores | MFLOP/s | The float kernel on every logical CPU, summed. |
 | BLAKE3 hash | MiB/s | `blake3::hash` over a fixed 1 MiB buffer, repeatedly. Exercises the SIMD hash path. |
 | DEFLATE compress | MiB/s | zlib/DEFLATE level 6 over a 256 KiB buffer that is roughly half repeated words (compressible) and half random. Input bytes consumed per second. |
+| AES-256-GCM encrypt | MiB/s | AES-256-GCM over a 256 KiB buffer, encrypted in place. RustCrypto's `aes-gcm` uses AES-NI + CLMUL at runtime where the CPU has them, so a chip missing that hardware — and one with the wider VAES of newer parts — both show up. |
+| SHA-256 hash | MiB/s | SHA-256 over a 256 KiB buffer. Uses the SHA instruction-set extension where present (Intel from Ice Lake / Goldmont, AMD from Zen); a chip without it falls back to software and scores a fraction of the baseline. |
 
 **All-core subtests** spawn one OS thread per logical CPU
 (`std::thread::available_parallelism()`), run the single-core kernel on
@@ -64,13 +66,14 @@ builds made the same way — see [Accuracy Notes](Accuracy-Notes#build-flags).
 
 ## Memory
 
-Four subtests, all single-threaded.
+Five subtests; single-threaded except the all-core read.
 
 | Subtest | Unit | What it does |
 | --- | --- | --- |
 | Sequential read | GiB/s | Sums a large buffer with eight independent accumulators, letting the compiler vectorise. |
 | Sequential write | GiB/s | Fills the buffer with a loop-varying value. |
 | Copy (memcpy) | GiB/s | `copy_from_slice` from one buffer to another, reported as payload bytes moved (the memcpy convention — not counting the read and write halves separately, as the STREAM triad does). |
+| Sequential read, all cores | GiB/s | The read kernel on every logical CPU, each on its own buffer (the single-thread size split across the threads, floored at 16 MiB each), rates summed. Captures whether the memory subsystem scales past one or two cores — many dual-channel laptops top out almost immediately, so this figure is barely above the single-thread one; a machine with more channels or a stronger controller pulls well ahead. |
 | Random access latency | ns | A pointer chase around a single random cycle. |
 
 **Working-set size.** The bandwidth buffers are 256 MiB at `normal`
@@ -89,10 +92,9 @@ it keeps moving through the whole array instead of re-treading a
 cache-resident prefix. A typical DDR4 laptop lands around 90–130 ns; an
 LPDDR5 / desktop machine lower.
 
-Memory bandwidth is deliberately single-threaded in this version. One
-modern core already saturates a large fraction of a laptop's DRAM
-channel, and a single-thread number is easier to interpret; a
-multi-threaded aggregate may be added later.
+The single-thread bandwidth subtests measure one core against DRAM; the
+all-core read measures aggregate bandwidth. A machine can be strong on
+one and weak on the other, which is why both are reported.
 
 ## Disk
 
