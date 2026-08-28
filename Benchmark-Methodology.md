@@ -226,6 +226,11 @@ frequency (via `sysinfo`). From the series it derives:
 | **Stability** | Coefficient of variation of the steady window. A high value means the machine is hunting around its power limit rather than holding a flat clock. |
 | **Clock** | Peak vs steady mean frequency, as a corroborating signal. |
 
+In an interactive `loadbearer run --soak` the phase has its own live
+screen — a progress gauge, current throughput and clock, retained-so-far,
+and a sparkline that grows a mark per sample. `q` skips the rest of the
+soak and keeps the completed grade.
+
 The result is **not scored** — retention is a real property but not a
 speed, and not on the grade scale. It is shown in its own block, stored
 in the result JSON's `soak` field (every per-second sample, plus the
