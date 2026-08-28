@@ -25,6 +25,11 @@ the actual measurements. It does **not** trust the `components` /
 It still *shows* each machine's stored overall score in the header, as
 context, but the verdict below is computed fresh.
 
+The `network` component *is* compared — it's part of `raw` like the
+others (loopback figures are a machine property). A `--net-target`
+`link` result is not: it measures the path between two hosts, so
+`compare` leaves it out entirely.
+
 ## How the verdict is built
 
 The first file on the command line is the **reference**. For every

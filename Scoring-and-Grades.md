@@ -130,12 +130,16 @@ subtest scores, which is why it doesn't equal any single row.
 overall score is a weighted geometric mean of the component scores.
 `--profile` picks the weights:
 
-| Profile | CPU | Memory | Disk | For |
-| --- | --- | --- | --- | --- |
-| `general` (default) | 1.0 | 1.0 | 1.0 | No particular workload in mind. |
-| `dev-workstation` | 1.4 | 1.0 | 1.3 | Compiling, containers, version control — CPU-heavy with a lot of small file I/O. |
-| `content-creation` | 1.4 | 1.3 | 0.8 | Video encode, 3D render, large-image editing — CPU and memory bandwidth bound, disk less so. |
-| `server` | 1.3 | 1.0 | 1.4 | Sustained throughput under load — disk I/O and CPU dominate. |
+| Profile | CPU | Memory | Disk | Network | For |
+| --- | --- | --- | --- | --- | --- |
+| `general` (default) | 1.0 | 1.0 | 1.0 | 1.0 | No particular workload in mind. |
+| `dev-workstation` | 1.4 | 1.0 | 1.3 | 0.8 | Compiling, containers, version control — CPU-heavy with a lot of small file I/O. |
+| `content-creation` | 1.4 | 1.3 | 0.8 | 0.5 | Video encode, 3D render, large-image editing — CPU and memory bandwidth bound, disk and network less so. |
+| `server` | 1.3 | 1.0 | 1.4 | 1.4 | Sustained throughput under load — disk and network I/O and CPU dominate. |
+
+The `network` component here is the loopback network-stack score
+(syscall / TCP / scheduler overhead). `--net-target` link results are
+never part of any profile — they aren't scored at all.
 
 Weighting is at the **component** level, not the subtest level — a
 profile can't currently say "favour multi-core CPU specifically". The

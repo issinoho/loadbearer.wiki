@@ -89,9 +89,14 @@ benchmark that workload directly.
 ## What loadbearer does not measure
 
 - **GPU.** No compute, graphics, or video-decode benchmark.
-- **Network.** By design — a network result depends on the far end and
-  the path, not the machine, and loadbearer makes no network calls at
-  all.
+- **The physical network link, by default.** The graded `network`
+  component is loopback only — it measures the machine's network stack,
+  not a NIC, cable or wifi radio, because those are properties of the
+  network rather than the host, and loadbearer makes no network calls
+  unless you ask it to. The opt-in `loadbearer run --net-target` does
+  measure a real link between two machines, but its result is reported
+  separately and never folded into the grade
+  (see [Benchmark Methodology](Benchmark-Methodology#the-link-test)).
 - **Sustained thermal behaviour as its own metric.** A `thorough` run
   is a few minutes per component, long enough to catch throttling as
   lower scores and higher variance, but there's no dedicated

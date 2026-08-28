@@ -1,8 +1,9 @@
 # loadbearer
 
-A command-line tool that benchmarks a machine's CPU, memory and disk,
-scores each measurement against a reference baseline, and grades every
-component — and the machine as a whole — on an S-to-F scale. Its reason
+A command-line tool that benchmarks a machine's CPU, memory, disk and
+network stack, scores each measurement against a reference baseline,
+and grades every component — and the machine as a whole — on an
+S-to-F scale. Its reason
 for existing is the two-machine question: run it on laptop A, run it on
 laptop B, and get a defensible answer to *which is better, by how much,
 and why*.
@@ -18,6 +19,7 @@ the wiki links back to it rather than repeating it.
 | --- | --- | --- |
 | Grade this machine | `loadbearer run` | [Benchmark Methodology](Benchmark-Methodology), [Scoring & Grades](Scoring-and-Grades) |
 | Decide between two (or more) machines | `loadbearer run --output a.json` on each, then `loadbearer compare a.json b.json` | [Comparing Machines](Comparing-Machines) |
+| Test the real network link between two machines | `loadbearer net-server` on one, `loadbearer run --net-target HOST:PORT` on the other | [Benchmark Methodology](Benchmark-Methodology#the-link-test) |
 | Score for a specific workload, not "general" | `loadbearer run --profile dev-workstation` | [Scoring & Grades](Scoring-and-Grades#profiles) |
 | Make results reproducible / scriptable | `--seed`, `--config`, `--plain`, `--json` | [Configuration](Configuration), [Accuracy Notes](Accuracy-Notes) |
 | Trust the absolute scores, not just the deltas | build a baseline from your own hardware | [The Baseline](The-Baseline) |
@@ -43,7 +45,7 @@ the wiki links back to it rather than repeating it.
 ## Pages
 
 - **[Benchmark Methodology](Benchmark-Methodology)** — exactly what the
-  CPU, memory and disk kernels do, how they're timed, and why.
+  CPU, memory, disk and network kernels do, how they're timed, and why.
 - **[Scoring & Grades](Scoring-and-Grades)** — the ratio → curve →
   geometric-mean pipeline, the grade bands, confidence, and the four
   scoring profiles, all with worked numbers.

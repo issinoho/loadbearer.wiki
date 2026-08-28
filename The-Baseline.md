@@ -28,6 +28,10 @@ laptop** — 8-core mobile CPU, dual-channel LPDDR4x, a Gen3 NVMe SSD:
 | disk | seq_read | 3000 MiB/s |
 | disk | rand_read | 15000 IOPS |
 | disk | rand_write | 40000 IOPS |
+| network | tcp_stream | 7.0 GiB/s |
+| network | tcp_parallel | 20.0 GiB/s |
+| network | tcp_rtt | 14.0 µs |
+| network | udp_pps | 450 Kpps |
 
 A run that hits every one of these scores 1000 on every component and
 grades straight B.
@@ -96,6 +100,7 @@ the number.
 | `raw` | every benchmark, every subtest: `direction`, `unit`, the median `value`, full `stats` (every timed run, median, mean, min, max, stddev, cv), and the `confidence` flag |
 | `components` | scored: per component a `score`, `grade`, `confidence`, and per subtest the `value`, `baseline`, `ratio`, `score`, `confidence` |
 | `overall` | `score`, `grade`, `profile`, and the `why` lines |
+| `link` | present only when `--net-target` was used: `target`, `tcp_upload_gibps`, `tcp_rtt_us`, `udp_send_kpps` — ungraded, not part of `raw`/`components` |
 
 Because `raw` is preserved in full, a result file is a permanent
 record: it can be re-scored later against a different baseline or curve

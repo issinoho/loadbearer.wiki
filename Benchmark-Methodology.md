@@ -127,3 +127,50 @@ box. See [Accuracy Notes](Accuracy-Notes#queue-depth).
 bandwidth and reports it as disk. loadbearer detects a `tmpfs`/`ramfs`
 target on Linux and records a note; on other platforms it can't, so
 that one's on you.
+
+## Network
+
+Four subtests, **loopback only** — every connection is to `127.0.0.1`,
+so nothing leaves the machine. This measures the network *stack*:
+syscall overhead, the kernel's TCP/UDP processing, memory copies, and
+how quickly the scheduler wakes the other end. It is a real machine
+property (it varies with CPU speed, core count, and kernel version) but
+it is **not** a measurement of any NIC, cable, or wifi link.
+
+| Subtest | Unit | What it does |
+| --- | --- | --- |
+| TCP throughput, single stream | GiB/s | One connection; the client blasts 256 KiB writes while a reader thread drains the socket. Because a full socket buffer blocks the writer, the rate is real end-to-end loopback throughput, not just how fast `write` returns. |
+| TCP throughput, all streams | GiB/s | One connection per logical CPU, each on its own client and drain thread, rates summed. On a machine with few physical cores this doesn't climb much above the single-stream figure — both ends of every connection need CPU, and that contention is the point. |
+| TCP round-trip latency | µs | 64-byte request/response ping-pong with `TCP_NODELAY`; exactly one message in flight, so it captures the full `write` → loopback → scheduler wakeup → `read` → reply round trip. |
+| UDP send rate | Kpps | Blast 64-byte datagrams at a draining server and count the **successful** `send` syscalls per second — per-packet overhead. Failed sends (buffer pressure) are not counted. |
+
+Each subtest spins up its server on a background thread bound to an
+ephemeral port, runs for the subtest's time budget, then tears the
+server down (connection close, or a stop flag for the connectionless
+UDP case) before returning.
+
+Loopback network is noisier than the other components — the server and
+client threads compete for the same cores, and any background load
+shows up immediately. Expect `medium` / `low` confidence on `short`
+runs; `--duration thorough` settles it.
+
+### The link test
+
+`loadbearer run --net-target HOST:PORT` adds an **ungraded** measurement
+of the real path to another machine. Run `loadbearer net-server` there
+first (it listens on `0.0.0.0:47913` by default, TCP + UDP), then:
+
+```
+# on the target machine
+loadbearer net-server
+
+# on the machine under test
+loadbearer run --net-target 192.0.2.10:47913
+```
+
+The client connects and measures three things over ~1 s each — TCP
+upload throughput, TCP round-trip latency, UDP send rate — and reports
+them in their own block and in the result JSON's `link` field. This is
+a property of the network between the two hosts, not of either one, so
+it is deliberately excluded from scoring, from the `raw`/`components`
+sections, and from `loadbearer compare`.
