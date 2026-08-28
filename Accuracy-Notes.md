@@ -75,6 +75,27 @@ random 4K). It is *not* the right tool if you specifically care about
 high-queue-depth throughput for a database or a busy server —
 benchmark that workload directly.
 
+## Hybrid CPUs (P/E cores, big.LITTLE)
+
+On a CPU with two kinds of core — Intel 12th-gen and later, many ARM
+SoCs — a performance core and an efficiency core can differ by 2× on
+the same workload. If the OS scheduler moved a single-threaded
+measurement from one to the other between timed iterations, the median
+would be unstable and the confidence flag would read `low`. Measured on
+a 13th-gen Intel laptop under Windows, that pushed single-threaded
+memory-bandwidth CV to `±40–60%`.
+
+loadbearer avoids this: every **single-threaded subtest** (all of
+memory; CPU integer/float single-core, BLAKE3, DEFLATE) runs each
+iteration on a throwaway thread pinned to one core — the fastest core by
+rated frequency on Linux, the first reported core elsewhere. Every
+iteration of a subtest therefore runs on the *same* core. All-core
+subtests are left alone; they're meant to spread across everything.
+
+One consequence: the single-core numbers reflect that one pinned core,
+which on a hybrid chip is a performance core — the machine's best, which
+is what you want for a "how fast is a core" figure.
+
 ## Security tooling (EDR)
 
 An endpoint-detection agent — CrowdStrike, SentinelOne, Defender for
@@ -90,8 +111,10 @@ laptop:
   grade**.
 - **Everything else.** A benchmark that pegs every core, does direct
   unbuffered disk I/O and opens raw sockets draws behavioural scrutiny,
-  so CPU and memory subtests showed elevated variance too (`±40–60%` on
-  single-threaded memory bandwidth on that machine).
+  so CPU and memory subtests show somewhat elevated variance too. (The
+  really large single-threaded swings first seen on that machine were
+  core-migration on its hybrid CPU, not the agent — see above; those are
+  now pinned out.)
 - **Disk was fine.** The unbuffered-I/O path punched straight through to
   real device speed — the agent doesn't sit in that path the way it sits
   in the network path.

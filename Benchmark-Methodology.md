@@ -13,6 +13,12 @@ gets scored; the coefficient of variation across iterations becomes the
 `high` / `medium` / `low` confidence flag (see
 [Scoring & Grades](Scoring-and-Grades#confidence)).
 
+Single-threaded subtests (all of memory; CPU single-core, hash,
+compress) run each iteration on a throwaway thread **pinned to one
+core**, so a hybrid CPU's scheduler can't move the measurement between a
+performance and an efficiency core mid-run — see
+[Accuracy Notes](Accuracy-Notes#hybrid-cpus-pe-cores-biglittle).
+
 ## Duration presets
 
 `--duration` picks the budget, the iteration count, and a workload-size
