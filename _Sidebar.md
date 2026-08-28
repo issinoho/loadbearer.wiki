@@ -1,0 +1,24 @@
+### [loadbearer wiki](Home)
+
+**Pages**
+
+- [Benchmark Methodology](Benchmark-Methodology)
+- [Scoring &amp; Grades](Scoring-and-Grades)
+- [Comparing Machines](Comparing-Machines)
+- [The Baseline](The-Baseline)
+- [Configuration](Configuration)
+- [Accuracy Notes](Accuracy-Notes)
+
+**Commands**
+
+- `run` — [benchmark &amp; grade](Benchmark-Methodology)
+- `compare` — [head-to-head verdict](Comparing-Machines)
+- `score` — [re-grade a result file](The-Baseline#re-scoring-without-re-running)
+- `soak` — [sustained-load / throttle test](Benchmark-Methodology#soak-sustained-load)
+- `baseline` — [build a baseline](The-Baseline#recalibrating)
+- `net-server` — [real link test](Benchmark-Methodology#the-link-test)
+- `info` &middot; `list` — inventory &amp; catalogue
+
+**Not in the grade**
+
+- [network](Scoring-and-Grades#4-overall-score) &middot; [`--net-target` link](Benchmark-Methodology#the-link-test) &middot; [`--soak`](Benchmark-Methodology#soak-sustained-load)
