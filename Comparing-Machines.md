@@ -6,8 +6,16 @@
 ```
 loadbearer compare thinkpad.json precision.json
 loadbearer compare a.json b.json c.json d.json        # any number ≥ 2
+loadbearer compare a.json b.json --plain              # force the text table
 loadbearer compare a.json b.json --json               # structured output
 ```
+
+In an interactive terminal `compare` opens a **scrollable coloured view**
+of the table below — winning cells and positive deltas green, regressions
+red, the reference column dimmed. `↑`/`↓`/`PgUp`/`PgDn`/`Home`/`End` (or
+`j`/`k`/`space`/`g`/`G`) scroll; `q` / `Esc` / `Enter` exits. `--plain`
+forces the static text table (and is the default when the output is piped
+or redirected); `--json` is unaffected.
 
 ## It uses the raw metrics, not the scores
 
