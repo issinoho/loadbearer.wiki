@@ -73,7 +73,7 @@ Five subtests; single-threaded except the all-core read.
 | Sequential read | GiB/s | Sums a large buffer with eight independent accumulators, letting the compiler vectorise. |
 | Sequential write | GiB/s | Fills the buffer with a loop-varying value. |
 | Copy (memcpy) | GiB/s | `copy_from_slice` from one buffer to another, reported as payload bytes moved (the memcpy convention — not counting the read and write halves separately, as the STREAM triad does). |
-| Sequential read, all cores | GiB/s | The read kernel on every logical CPU, each on its own buffer (the single-thread size split across the threads, floored at 16 MiB each), rates summed. Captures whether the memory subsystem scales past one or two cores — many dual-channel laptops top out almost immediately, so this figure is barely above the single-thread one; a machine with more channels or a stronger controller pulls well ahead. |
+| Sequential read, all cores | GiB/s | The read kernel on every logical CPU, each on its own buffer (the single-thread size split across the threads, at least 32 MiB each so it clears any per-core slice of a shared L3), rates summed. The threads fill their buffers and then start the timed read together at a barrier, so a thread that finished filling early can't measure part of its window against a not-yet-loaded machine. Captures whether the memory subsystem scales past one or two cores — many dual-channel laptops top out almost immediately, so this figure is barely above the single-thread one; a machine with more channels or a stronger controller pulls well ahead. |
 | Random access latency | ns | A pointer chase around a single random cycle. |
 
 **Working-set size.** The bandwidth buffers are 256 MiB at `normal`
@@ -191,3 +191,55 @@ them in their own block and in the result JSON's `link` field. This is
 a property of the network between the two hosts, not of either one, so
 it is deliberately excluded from scoring, from the `raw`/`components`
 sections, and from `loadbearer compare`.
+
+## Soak (sustained load)
+
+Every graded subtest is a burst — a few hundred milliseconds of timed
+work. That measures a machine at or near its boost clocks. It says
+nothing about what happens once the heatsink saturates and the CPU
+package hits its sustained power limit (PL1), which on a thin-and-light
+is typically 20–60 s into a real workload. Two laptops can post
+identical burst numbers and then diverge by 30–40 % under a load that
+lasts a minute.
+
+`loadbearer soak` (standalone) and `loadbearer run --soak` (appended to
+a full assessment) hold **every logical CPU** under a blended
+integer + floating-point kernel for a fixed stretch — 90 s by default,
+`--duration` / `--soak-duration` to change it (15–1800 s). The kernel
+stays entirely in registers (no memory traffic): each lane threads an
+LCG/xorshift integer chain and feeds part of its state into a
+multiply-add FP chain, so neither half can be optimised away and the
+execution units and the clock — i.e. the power draw — are what's under
+test. A build with `-C target-cpu=native` uses wider vectors and pushes
+the package harder still.
+
+Once a second, loadbearer reads the summed work counter across all
+threads (→ aggregate throughput for that interval) and the mean CPU
+frequency (via `sysinfo`). From the series it derives:
+
+| Figure | Meaning |
+| --- | --- |
+| **Peak** | The best rolling 3-sample throughput — an unthrottled few seconds, usually near the start. |
+| **Steady** | The mean of the final quarter of the run. |
+| **Retained** | `steady / peak`, as a percentage. **The number to compare.** |
+| **Throttle onset** | The first time throughput drops below 95 % of peak *and stays there* for the rest of the run. `none` if it never does. |
+| **Stability** | Coefficient of variation of the steady window. A high value means the machine is hunting around its power limit rather than holding a flat clock. |
+| **Clock** | Peak vs steady mean frequency, as a corroborating signal. |
+
+The result is **not scored** — retention is a real property but not a
+speed, and not on the grade scale. It is shown in its own block, stored
+in the result JSON's `soak` field (every per-second sample, plus the
+derived figures), and `loadbearer compare` shows a `SUSTAINED LOAD`
+block — absolute steady throughput and each machine's retained-vs-own-
+peak — whenever every result file carries soak data. A machine that
+holds 90 % of its peak for 90 s will out-work one that holds 65 %, even
+if the second has the higher burst; that is exactly the distinction the
+graded benchmarks can't see.
+
+**Reading it.** A desktop or a well-cooled workstation should retain
+95 %+ with no clear onset. A 15–28 W ultrabook commonly retains
+70–85 % and shows an onset in the 15–40 s range. Below ~60 %, or a
+steady-window CV above a few percent, points to an aggressive PL1 or a
+cooling solution that's marginal for an all-core load. Run it on mains
+power, not battery, and don't compare a soak taken with the vents
+blocked to one taken on a stand.

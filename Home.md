@@ -20,6 +20,7 @@ the wiki links back to it rather than repeating it.
 | Grade this machine | `loadbearer run` | [Benchmark Methodology](Benchmark-Methodology), [Scoring & Grades](Scoring-and-Grades) |
 | Decide between two (or more) machines | `loadbearer run --output a.json` on each, then `loadbearer compare a.json b.json` | [Comparing Machines](Comparing-Machines) |
 | Test the real network link between two machines | `loadbearer net-server` on one, `loadbearer run --net-target HOST:PORT` on the other | [Benchmark Methodology](Benchmark-Methodology#the-link-test) |
+| See if a laptop throttles under a long load | `loadbearer soak`, or `loadbearer run --soak` | [Benchmark Methodology](Benchmark-Methodology#soak-sustained-load) |
 | Score for a specific workload, not "general" | `loadbearer run --profile dev-workstation` | [Scoring & Grades](Scoring-and-Grades#profiles) |
 | Make results reproducible / scriptable | `--seed`, `--config`, `--plain`, `--json` | [Configuration](Configuration), [Accuracy Notes](Accuracy-Notes) |
 | Trust the absolute scores, not just the deltas | build a baseline from your own hardware | [The Baseline](The-Baseline) |

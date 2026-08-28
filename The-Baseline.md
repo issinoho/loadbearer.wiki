@@ -104,6 +104,7 @@ the number.
 | `components` | scored: per component a `score`, `grade`, `confidence`, a `graded` flag (whether it counts toward the overall — `false` for `network`), and per subtest the `value`, `baseline`, `ratio`, `score`, `confidence` |
 | `overall` | `score`, `grade`, `profile`, and the `why` lines — computed from the graded components only |
 | `link` | present only when `--net-target` was used: `target`, `tcp_upload_gibps`, `tcp_rtt_us`, `udp_send_kpps` — ungraded, not part of `raw`/`components` |
+| `soak` | present only when `--soak` was used: every per-second `sample` (`t_secs`, `rate`, `mhz`) plus the derived `peak_rate`, `steady_rate`, `retained_pct`, `onset_secs`, `steady_cv_pct`, `mhz_peak`/`mhz_steady` — ungraded, not part of `raw`/`components` |
 
 Because `raw` is preserved in full, a result file is a permanent
 record: it can be re-scored later against a different baseline or curve

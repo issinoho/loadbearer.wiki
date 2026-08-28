@@ -78,6 +78,15 @@ produced nonsense (a fast Windows laptop grading `F` on network and
 dropping two letters overall). Each component in the result file carries
 a `graded: true|false` flag.
 
+**The `--net-target` link probe and the `--soak` sustained-load test are
+not scored at all.** The link probe measures the path between two hosts,
+not either one; the soak test reports throughput *retention* under a long
+load — how well a machine holds its clocks once it heats up — which is a
+real and useful property but not a speed, and not on the same scale as
+the rest. Both are measured, shown in their own report block, stored in
+the result JSON (`link`, `soak`), and used by `compare` in a separate
+block — but they never touch a grade.
+
 ## Grades
 
 The score maps to a letter:
