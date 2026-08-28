@@ -141,7 +141,7 @@ other work closed.
 - **`911`** — that subtest's score, `1000 · 0.83^0.5`.
 - **`high`** — confidence: the timed iterations agreed closely.
 
-The component score (`921`) is the geometric mean of all six CPU
+The component score (`921`) is the geometric mean of all eight CPU
 subtest scores, which is why it doesn't equal any single row.
 
 ## Profiles
