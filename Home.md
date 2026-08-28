@@ -22,6 +22,7 @@ the wiki links back to it rather than repeating it.
 | Test the real network link between two machines | `loadbearer net-server` on one, `loadbearer run --net-target HOST:PORT` on the other | [Benchmark Methodology](Benchmark-Methodology#the-link-test) |
 | See if a laptop throttles under a long load | `loadbearer soak`, or `loadbearer run --soak` | [Benchmark Methodology](Benchmark-Methodology#soak-sustained-load) |
 | Score for a specific workload, not "general" | `loadbearer run --profile dev-workstation` | [Scoring & Grades](Scoring-and-Grades#profiles) |
+| Re-grade an old result against a new baseline / profile / curve | `loadbearer score result.json --baseline our-fleet.toml` | [The Baseline](The-Baseline#re-scoring-without-re-running) |
 | Make results reproducible / scriptable | `--seed`, `--config`, `--plain`, `--json` | [Configuration](Configuration), [Accuracy Notes](Accuracy-Notes) |
 | Trust the absolute scores, not just the deltas | build a baseline from your own hardware | [The Baseline](The-Baseline) |
 | Understand a number in the report | — | [Scoring & Grades](Scoring-and-Grades), [Accuracy Notes](Accuracy-Notes) |

@@ -87,6 +87,32 @@ or all portable), on machines that genuinely represent your "par"
 hardware — the median of your fleet, not the best or worst. Three to
 five machines is plenty; the geometric mean is stable.
 
+## Re-scoring without re-running
+
+A generated baseline only becomes the *embedded* one after a
+`cargo build --release`. But you don't have to rebuild — or re-run any
+benchmark — to see a machine's grade against a different baseline:
+
+```
+# how does this machine look against our fleet baseline?
+loadbearer score result.json --baseline our-fleet.toml
+
+# ...and under the server profile, with a steeper curve?
+loadbearer score result.json --baseline our-fleet.toml \
+  --profile server --curve-k 0.7 --output result-fleet.json
+```
+
+`score` reads the result file's `raw` metrics and recomputes
+`components` / `overall` only — nothing is measured again. `--profile`
+and `--curve-k` default to whatever the file was scored with; a short
+banner shows the before → after for each knob (including the loadbearer
+version, which explains score drift on an old file even when the
+baseline is unchanged). Subtests the chosen baseline has no entry for
+are left out of the score with a note rather than being an error — a
+fleet baseline that omits the OS-dependent network component is normal.
+The file's full `raw` is copied into the `--output` file untouched, so
+it can be re-scored again later.
+
 ## Result files
 
 `loadbearer run --output result.json` writes a versioned document.
@@ -107,8 +133,9 @@ the number.
 | `soak` | present only when `--soak` was used: every per-second `sample` (`t_secs`, `rate`, `mhz`) plus the derived `peak_rate`, `steady_rate`, `retained_pct`, `onset_secs`, `steady_cv_pct`, `mhz_peak`/`mhz_steady` — ungraded, not part of `raw`/`components` |
 
 Because `raw` is preserved in full, a result file is a permanent
-record: it can be re-scored later against a different baseline or curve
-(the scored `components` are just one view of it), and
+record: [`loadbearer score`](#re-scoring-without-re-running) can re-grade
+it against a different baseline, profile or curve (the scored
+`components` are just one view of it), and
 [`compare`](Comparing-Machines) and `loadbearer baseline` both work
 straight off `raw` without trusting the scores.
 
