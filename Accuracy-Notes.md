@@ -75,6 +75,31 @@ random 4K). It is *not* the right tool if you specifically care about
 high-queue-depth throughput for a database or a busy server —
 benchmark that workload directly.
 
+## Security tooling (EDR)
+
+An endpoint-detection agent — CrowdStrike, SentinelOne, Defender for
+Endpoint, Carbon Black — hooks the kernel and inspects process, file
+and network activity. Measured on a CrowdStrike-managed Windows 11
+laptop:
+
+- **Network.** Every loopback `send`/`recv` goes through the agent's
+  Windows Filtering Platform driver. UDP packet-rate dropped ~15× versus
+  Linux, TCP round-trip sat at a ~55 µs floor, and within-run variance
+  was huge and erratic (the agent cutting in on some iterations). This
+  is the main reason the **network component is not in the overall
+  grade**.
+- **Everything else.** A benchmark that pegs every core, does direct
+  unbuffered disk I/O and opens raw sockets draws behavioural scrutiny,
+  so CPU and memory subtests showed elevated variance too (`±40–60%` on
+  single-threaded memory bandwidth on that machine).
+- **Disk was fine.** The unbuffered-I/O path punched straight through to
+  real device speed — the agent doesn't sit in that path the way it sits
+  in the network path.
+
+On a managed machine, prefer `--duration thorough`, run it a few times,
+and read the confidence flags — they will be `medium`/`low` and that's
+correct.
+
 ## Reproducibility
 
 - `--seed N` fixes the pseudo-random data the workloads use (buffer
@@ -89,14 +114,15 @@ benchmark that workload directly.
 ## What loadbearer does not measure
 
 - **GPU.** No compute, graphics, or video-decode benchmark.
-- **The physical network link, by default.** The graded `network`
-  component is loopback only — it measures the machine's network stack,
-  not a NIC, cable or wifi radio, because those are properties of the
-  network rather than the host, and loadbearer makes no network calls
-  unless you ask it to. The opt-in `loadbearer run --net-target` does
-  measure a real link between two machines, but its result is reported
-  separately and never folded into the grade
+- **The physical network link.** The `network` component is loopback
+  only — the machine's network stack, not a NIC, cable or wifi radio.
+  loadbearer makes no network calls unless you ask it to. The opt-in
+  `loadbearer run --net-target` measures a real link between two
+  machines, reported separately
   (see [Benchmark Methodology](Benchmark-Methodology#the-link-test)).
+- **Anything in the overall grade about network.** Even the loopback
+  `network` score is kept out of the overall — it's dominated by the OS
+  and any EDR, not the hardware (see below).
 - **Sustained thermal behaviour as its own metric.** A `thorough` run
   is a few minutes per component, long enough to catch throttling as
   lower scores and higher variance, but there's no dedicated

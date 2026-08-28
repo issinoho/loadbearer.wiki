@@ -36,7 +36,9 @@ the wiki links back to it rather than repeating it.
    [baseline](The-Baseline) to get a ratio, which goes through a curve
    (`score = 1000 · ratio^k`). Component scores are the geometric mean
    of their subtests; the overall is a profile-weighted geometric mean
-   of the components. See [Scoring & Grades](Scoring-and-Grades).
+   of the CPU, memory and disk components (network is scored and shown
+   but left out of the overall — it's an OS property more than a
+   hardware one). See [Scoring & Grades](Scoring-and-Grades).
 3. **Report.** The scored result is printed (a TUI in a terminal, plain
    text or JSON otherwise) and, with `--output`, written as a versioned
    JSON file that [`compare`](Comparing-Machines) and

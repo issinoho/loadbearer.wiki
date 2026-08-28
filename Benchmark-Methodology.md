@@ -133,9 +133,18 @@ that one's on you.
 Four subtests, **loopback only** — every connection is to `127.0.0.1`,
 so nothing leaves the machine. This measures the network *stack*:
 syscall overhead, the kernel's TCP/UDP processing, memory copies, and
-how quickly the scheduler wakes the other end. It is a real machine
-property (it varies with CPU speed, core count, and kernel version) but
-it is **not** a measurement of any NIC, cable, or wifi link.
+how quickly the scheduler wakes the other end. It is **not** a
+measurement of any NIC, cable, or wifi link.
+
+**Network is scored and shown, but not folded into the overall grade**
+(see [Scoring & Grades](Scoring-and-Grades#4-overall-score)). Loopback
+performance depends heavily on the OS — Windows has no in-kernel
+loopback fast path, so its numbers are several times lower than Linux on
+the same silicon — and on any security tooling: an EDR that inspects
+loopback packets (measured on a CrowdStrike-managed machine) adds tens
+of microseconds per `send`/`recv`, dropping UDP packet-rate ~15× and
+adding erratic run-to-run variance. None of that is the hardware, so it
+doesn't belong in a hardware grade.
 
 | Subtest | Unit | What it does |
 | --- | --- | --- |

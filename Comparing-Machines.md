@@ -26,9 +26,11 @@ It still *shows* each machine's stored overall score in the header, as
 context, but the verdict below is computed fresh.
 
 The `network` component *is* compared — it's part of `raw` like the
-others (loopback figures are a machine property). A `--net-target`
-`link` result is not: it measures the path between two hosts, so
-`compare` leaves it out entirely.
+others — but only meaningfully **between machines running the same OS**.
+Loopback performance is an OS property as much as a hardware one, so
+`compare` prints a warning when the two files report different operating
+systems. A `--net-target` `link` result is not compared at all: it
+measures the path between two hosts.
 
 ## How the verdict is built
 
@@ -102,6 +104,7 @@ comparison, then proceeds anyway:
 | files used different duration presets | One run was `short` and is noisier; prefer comparing runs at the same preset, ideally `thorough`. |
 | files were scored against different baselines | Only affects the stored scores shown in the header; the verdict is unaffected. |
 | files used different curve k | Same — stored scores only. |
+| files are from different operating systems | The `network` component in particular is not comparable across OSes (loopback is an OS property). CPU / memory / disk are fine. |
 | component / subtest *X* is not present in every result file | It was excluded from the comparison. Happens when one run used `--only`. |
 
 If the files share no common component at all, `compare` errors instead
