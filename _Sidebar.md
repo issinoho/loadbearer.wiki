@@ -21,4 +21,4 @@
 
 **Not in the grade**
 
-- [network](Scoring-and-Grades#4-overall-score) &middot; [`--net-target` link](Benchmark-Methodology#the-link-test) &middot; [`--soak`](Benchmark-Methodology#soak-sustained-load)
+- [network](Scoring-and-Grades#4-overall-score) &middot; [gpu](Benchmark-Methodology#gpu) &middot; [`--net-target` link](Benchmark-Methodology#the-link-test) &middot; [`--soak`](Benchmark-Methodology#soak-sustained-load)

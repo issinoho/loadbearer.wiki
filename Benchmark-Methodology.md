@@ -192,6 +192,36 @@ a property of the network between the two hosts, not of either one, so
 it is deliberately excluded from scoring, from the `raw`/`components`
 sections, and from `loadbearer compare`.
 
+## GPU
+
+Two subtests, via **OpenCL**:
+
+| Subtest | Unit | What it does |
+| --- | --- | --- |
+| FP32 compute (FMA) | GFLOP/s | Each work-item runs a long chain of `fma` on four independent `float4` accumulators (enough instruction-level parallelism to saturate the FP units without depending on latency). The iteration count is calibrated on the fly so a launch runs ~8 ms; launches are counted against the time budget. |
+| VRAM read bandwidth | GiB/s | A grid-stride kernel sums a large `float4` buffer (256 MiB at `normal`, capped at VRAM/4 and the device's max allocation). One launch = one full pass over the buffer. |
+
+**The strongest GPU is chosen automatically**: a discrete device (one
+that doesn't report `CL_DEVICE_HOST_UNIFIED_MEMORY`) beats an integrated
+one, then it's compute-units × clock. `loadbearer info` shows which
+device was picked.
+
+**Runtime-loaded, never linked.** The OpenCL ICD loader (`OpenCL.dll` /
+`libOpenCL.so.1`) is `dlopen`ed. A machine with no OpenCL runtime, or no
+GPU device, has no `gpu` component and the binary is otherwise
+unaffected — there is nothing to install. `loadbearer run --only gpu` on
+such a machine is a clear error, not a silent no-op.
+
+**Not in the overall grade** (see [Scoring & Grades](Scoring-and-Grades#4-overall-score)).
+GPU is optional hardware; folding a discrete card against an integrated
+one into the grade would drown out the CPU / memory / disk answer that
+most comparisons are after. It is scored, shown, stored in the result
+JSON, and used by `compare` — but it never moves the letter.
+
+These are relative microbenchmarks: a fused-multiply-add loop and a
+streaming read, not a shader workload, an ML kernel, or a game. They
+rank GPUs; they don't predict frame times.
+
 ## Soak (sustained load)
 
 Every graded subtest is a burst — a few hundred milliseconds of timed

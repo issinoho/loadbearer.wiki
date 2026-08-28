@@ -1,9 +1,9 @@
 # loadbearer
 
 A command-line tool that benchmarks a machine's CPU, memory, disk and
-network stack, scores each measurement against a reference baseline,
-and grades every component — and the machine as a whole — on an
-S-to-F scale. Its reason
+network stack — and its GPU where there is one — scores each measurement
+against a reference baseline, and grades every component and the machine
+as a whole on an S-to-F scale. Its reason
 for existing is the two-machine question: run it on laptop A, run it on
 laptop B, and get a defensible answer to *which is better, by how much,
 and why*.

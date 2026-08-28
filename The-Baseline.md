@@ -35,9 +35,13 @@ laptop** — 8-core mobile CPU, dual-channel LPDDR4x, a Gen3 NVMe SSD:
 | network | tcp_parallel | 20.0 GiB/s |
 | network | tcp_rtt | 14.0 µs |
 | network | udp_pps | 450 Kpps |
+| gpu | compute_fp32 | 1500 GFLOP/s |
+| gpu | bandwidth | 40 GiB/s |
 
 A run that hits every one of these scores 1000 on every component and
-grades straight B.
+grades straight B. (The `gpu` anchors are an *integrated*-GPU class — an
+Iris Xe / Vega 8 — so a discrete card scores well above 1000 there.
+That's fine: GPU is not folded into the overall grade.)
 
 ### It is provisional
 
@@ -124,7 +128,7 @@ the number.
 | `schema` | `"loadbearer.result/1"` |
 | `tool_version` | the loadbearer version that produced it |
 | `timestamp` | RFC 3339, UTC |
-| `machine` | full inventory — identical to `loadbearer info --json` (host, OS, CPU model/vendor/cores, RAM, disks) |
+| `machine` | full inventory — identical to `loadbearer info --json` (host, OS, CPU model/vendor/cores, RAM, disks, and the GPU when one was found) |
 | `config` | `profile`, `duration_preset`, `curve_k`, `seed`, `threads`, `baseline` name, `only` |
 | `raw` | every benchmark, every subtest: `direction`, `unit`, the median `value`, full `stats` (every timed run, median, mean, min, max, stddev, cv), and the `confidence` flag |
 | `components` | scored: per component a `score`, `grade`, `confidence`, a `graded` flag (whether it counts toward the overall — `false` for `network`), and per subtest the `value`, `baseline`, `ratio`, `score`, `confidence` |

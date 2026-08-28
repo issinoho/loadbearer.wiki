@@ -138,7 +138,12 @@ correct.
 
 ## What loadbearer does not measure
 
-- **GPU.** No compute, graphics, or video-decode benchmark.
+- **GPU graphics / video / ML.** The
+  [GPU component](Benchmark-Methodology#gpu) covers FP32 compute and VRAM
+  bandwidth via OpenCL — nothing about rasterisation, ray tracing,
+  video decode, or tensor throughput. It needs an OpenCL runtime
+  (shipped with every desktop GPU driver); no runtime or no GPU means no
+  `gpu` component, and it never counts toward the overall grade.
 - **The physical network link.** The `network` component is loopback
   only — the machine's network stack, not a NIC, cable or wifi radio.
   loadbearer makes no network calls unless you ask it to. The opt-in

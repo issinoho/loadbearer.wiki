@@ -68,15 +68,18 @@ components that ran. The weights come from the [profile](#profiles);
 with the default `general` profile all weights are 1 and this is a plain
 geometric mean.
 
-**Network is left out of this step.** It is still scored, graded and
-shown (and `compare` uses its raw metrics), but its loopback figures
-depend far too much on the host OS — Windows has no in-kernel loopback
-fast path — and on any security tooling: an EDR that inspects loopback
-packets adds tens of microseconds per syscall. That's a property of the
-software stack, not the hardware, so folding it into a hardware grade
+**Network and GPU are left out of this step.** Both are still scored and
+shown, and `compare` uses their raw metrics, but neither counts toward
+the letter. Network's loopback figures depend far too much on the host
+OS — Windows has no in-kernel loopback fast path — and on any security
+tooling: an EDR that inspects loopback packets adds tens of microseconds
+per syscall. That's the software stack, not the hardware; folding it in
 produced nonsense (a fast Windows laptop grading `F` on network and
-dropping two letters overall). Each component in the result file carries
-a `graded: true|false` flag.
+dropping two letters overall). GPU is *optional* hardware — a discrete
+card against an integrated one would swamp the CPU / memory / disk
+signal that most "which machine is faster for my work" comparisons are
+after. Each component in the result file carries a `graded: true|false`
+flag.
 
 **The `--net-target` link probe and the `--soak` sustained-load test are
 not scored at all.** The link probe measures the path between two hosts,
