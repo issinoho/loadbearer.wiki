@@ -78,6 +78,9 @@ the wiki links back to it rather than repeating it.
 - **[Memory by Program](Memory-by-Program)** — `loadbearer mem`: a
   `ps_mem`-style per-program memory breakdown (true PSS on Linux, working
   set on Windows). A diagnostic, not a benchmark.
+- **[Stability](Stability)** — the semver contract from 1.0: what's
+  covered (CLI, the `schema`-tagged JSON, exit codes) and what isn't
+  (absolute scores, the baseline, `--plain` layout, the log format).
 
 ## Design notes
 
