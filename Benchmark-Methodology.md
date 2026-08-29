@@ -120,8 +120,12 @@ records a note that the read figures may be cache-influenced.
 **The scratch file** (`.loadbearer-scratch.<pid>` in `--target-dir`,
 1 GiB at `normal`) is created once, filled with pseudo-random bytes so
 filesystem-level transparent compression can't shortcut it, reused by
-every subtest, and deleted when the run finishes. A run killed with
-`SIGKILL` may leave one behind; a normal `q`-cancel does not.
+every subtest, and deleted when the run finishes. A run hard-killed
+(`SIGKILL`, `TerminateProcess`, a reboot) can leave one behind; a normal
+`q`-cancel does not. The next run against the same directory sweeps any
+`.loadbearer-scratch.*` that isn't this run's and hasn't been modified
+in 20 minutes (so a concurrent run is never touched), and notes that it
+did.
 
 **Queue depth 1** means these are latency-bound numbers, not the
 peak-throughput figures a QD32 tool like `fio` or CrystalDiskMark

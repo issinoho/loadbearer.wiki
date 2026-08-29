@@ -54,9 +54,17 @@ CPU / memory / disk path) aborts the process — PDQ still sees a failure.
 
 The disk benchmark creates `.loadbearer-scratch.<pid>` in `--target-dir`
 (1 GiB at `normal`, ~512 MiB at `short`), reuses it for every disk
-subtest, and **deletes it on a normal exit**. A step that is killed —
-PDQ timeout, `TerminateProcess`, machine reboot — leaves it behind. Add
-a cleanup step to the package:
+subtest, and **deletes it on a normal exit**. A step that is hard-killed
+— PDQ timeout, `TerminateProcess`, a reboot — leaves it behind.
+
+The **next** `loadbearer run` against the same directory sweeps it: on
+start-up the disk benchmark removes any `.loadbearer-scratch.<pid>` that
+belongs to a different PID and hasn't been modified in 20 minutes (so a
+concurrent run is never disturbed), and records a note when it does. So
+on a recurring schedule the orphan is reclaimed automatically.
+
+If a machine might not run `loadbearer` again for a while, add a cleanup
+step to the package to get the space back immediately:
 
 ```
 del /q "%ProgramData%\loadbearer\.loadbearer-scratch.*" 2>nul
