@@ -28,6 +28,7 @@ the wiki links back to it rather than repeating it.
 | Trust the absolute scores, not just the deltas | build a baseline from your own hardware | [The Baseline](The-Baseline) |
 | Run it across a whole Windows estate | `loadbearer run --no-gpu --plain --target-dir ... --output ...` via PDQ / Intune | [Fleet Deployment](Fleet-Deployment) |
 | See what's using RAM right now (`ps_mem`-style) | `loadbearer mem` | [Memory by Program](Memory-by-Program) |
+| Work out why a run behaved oddly | read the diagnostic log | [Configuration](Configuration#diagnostic-logging) |
 | Understand a number in the report | — | [Scoring & Grades](Scoring-and-Grades), [Accuracy Notes](Accuracy-Notes) |
 
 ## How a run flows
