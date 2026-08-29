@@ -8,6 +8,7 @@
 - [The Baseline](The-Baseline)
 - [Configuration](Configuration)
 - [Accuracy Notes](Accuracy-Notes)
+- [Fleet Deployment](Fleet-Deployment)
 
 **Commands**
 

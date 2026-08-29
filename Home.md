@@ -25,6 +25,7 @@ the wiki links back to it rather than repeating it.
 | Re-grade an old result against a new baseline / profile / curve | `loadbearer score result.json --baseline our-fleet.toml` | [The Baseline](The-Baseline#re-scoring-without-re-running) |
 | Make results reproducible / scriptable | `--seed`, `--config`, `--plain`, `--json` | [Configuration](Configuration), [Accuracy Notes](Accuracy-Notes) |
 | Trust the absolute scores, not just the deltas | build a baseline from your own hardware | [The Baseline](The-Baseline) |
+| Run it across a whole Windows estate | `loadbearer run --no-gpu --plain --target-dir ... --output ...` via PDQ / Intune | [Fleet Deployment](Fleet-Deployment) |
 | Understand a number in the report | — | [Scoring & Grades](Scoring-and-Grades), [Accuracy Notes](Accuracy-Notes) |
 
 ## How a run flows
@@ -64,6 +65,9 @@ the wiki links back to it rather than repeating it.
 - **[Accuracy Notes](Accuracy-Notes)** — what makes a result
   trustworthy or not: build flags, filesystem choice, thermals,
   queue depth, and what loadbearer deliberately does not measure.
+- **[Fleet Deployment](Fleet-Deployment)** — running it unattended
+  across a managed Windows estate (PDQ / Intune / GPO): the command
+  line, the scratch file, the unsigned binary, and collecting results.
 
 ## Design notes
 
