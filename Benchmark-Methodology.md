@@ -210,7 +210,16 @@ device was picked.
 `libOpenCL.so.1`) is `dlopen`ed. A machine with no OpenCL runtime, or no
 GPU device, has no `gpu` component and the binary is otherwise
 unaffected — there is nothing to install. `loadbearer run --only gpu` on
-such a machine is a clear error, not a silent no-op.
+such a machine is a clear error, not a silent no-op. On Windows the
+loader is taken **only from `System32`** (`LOAD_LIBRARY_SEARCH_SYSTEM32`)
+— never the executable's directory, the working directory, or `%PATH%` —
+so an `OpenCL.dll` planted next to the binary can't be loaded.
+
+**`--no-gpu`** turns the whole thing off for the process, including the
+probe that `loadbearer info` runs, so OpenCL is never touched at all.
+For a fleet rollout where a stale ICD loader (left behind by an
+uninstalled driver) might stall device enumeration, deploy with
+`--no-gpu` or `--only cpu,memory,disk`.
 
 **Not in the overall grade** (see [Scoring & Grades](Scoring-and-Grades#4-overall-score)).
 GPU is optional hardware; folding a discrete card against an integrated
