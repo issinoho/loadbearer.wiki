@@ -82,3 +82,32 @@ and build differ only by genuine measurement noise, not by input. It
 does **not** make timings identical — that's what the repeated
 iterations and confidence flags are for. See
 [Accuracy Notes](Accuracy-Notes#reproducibility).
+
+## Diagnostic logging
+
+Every invocation writes a plain-text diagnostic log — one timestamped
+line per event: the resolved settings, each benchmark and subtest
+boundary, the GPU / battery / OpenCL probe outcomes, disk `O_DIRECT`
+fallbacks, the scratch-file sweep, the final grade, and any error. It is
+what to reach for when a run on one machine (or one machine in a fleet)
+behaves differently from the rest.
+
+```
+2026-08-29T10:12:18.480Z INFO  loadbearer::run       resolved settings: profile=general, preset=Short, …
+2026-08-29T10:12:18.515Z INFO  loadbearer::gpu       probe: selected Intel(R) UHD Graphics 620 · integrated · …
+2026-08-29T10:12:20.276Z DEBUG loadbearer::engine    subtest cpu/int_single done: median 548.8 Mops/s (cv 0.5%, high)
+2026-08-29T10:12:30.427Z INFO  loadbearer::scoring   overall 188 [F] · profile general · … · 1 graded component(s)
+```
+
+| Control | Effect |
+| --- | --- |
+| *(default)* | `$XDG_CACHE_HOME/loadbearer/loadbearer.log` on Linux, `%LOCALAPPDATA%\loadbearer\loadbearer.log` on Windows, the system temp dir otherwise. Appended to; rotated to `loadbearer.log.old` past ~2 MiB. |
+| `--log-file PATH` | Write there instead. |
+| `--no-log` | Write nothing. |
+| `--log-level LEVEL` | `off` / `error` / `warn` / `info` (default) / `debug` / `trace`. `debug` = a line per subtest; `trace` = a line per timed iteration. |
+| `LOADBEARER_LOG=LEVEL` | Same as `--log-level`; the flag wins. |
+
+All four are **global** — valid on any subcommand. The log lines sit at
+lifecycle boundaries and fallbacks, never inside a timed measurement, so
+logging does not affect the benchmark numbers even at `info`. A log file
+that can't be opened is a one-line stderr note, not a failure.

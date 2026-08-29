@@ -125,10 +125,33 @@ against a new baseline or curve at any time (see
 [The Baseline](The-Baseline#re-scoring-without-re-running)) — you don't
 need to redeploy to change how the fleet is graded.
 
+## The diagnostic log
+
+Every run also writes a plain-text diagnostic log
+(`%LOCALAPPDATA%\loadbearer\loadbearer.log` by default, or point it
+somewhere predictable):
+
+```
+loadbearer.exe run --no-gpu --plain --duration short ^
+  --target-dir "%ProgramData%\loadbearer" ^
+  --output "%ProgramData%\loadbearer\%COMPUTERNAME%.json" ^
+  --log-file "%ProgramData%\loadbearer\%COMPUTERNAME%.log"
+```
+
+Pull it alongside the `.json` only from the machines that failed the
+step or graded oddly — it records the resolved settings, every subtest
+result, the GPU / disk / OpenCL fallbacks, and the error, so you can see
+*why* one machine differs without reproducing it by hand. Add
+`--log-level debug` for per-subtest detail. `--no-log` disables it
+entirely if your policy forbids the extra file. See
+[Configuration](Configuration#diagnostic-logging).
+
 ## What a run touches
 
-- **Writes:** the scratch file and the `--output` file, both under
-  `--target-dir`. Nothing else on disk, nothing in the registry.
+- **Writes:** the scratch file and the `--output` file under
+  `--target-dir`, plus a diagnostic log (default `%LOCALAPPDATA%`,
+  `--log-file` to place it, `--no-log` to suppress it). Nothing else on
+  disk, nothing in the registry.
 - **Network:** none. The `network` component is loopback (`127.0.0.1`)
   only.
 - **Privilege:** none required. Runs fine as a standard user or as
