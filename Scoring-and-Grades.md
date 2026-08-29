@@ -70,7 +70,10 @@ geometric mean.
 
 **Network and GPU are left out of this step.** Both are still scored and
 shown, and `compare` uses their raw metrics, but neither counts toward
-the letter. Network's loopback figures depend far too much on the host
+the letter. (**Battery health** — see
+[Benchmark Methodology](Benchmark-Methodology#battery) — is read into the
+inventory and shown in a `run` report for the same reason, but it isn't
+even a component: it's pack wear, not machine speed.) Network's loopback figures depend far too much on the host
 OS — Windows has no in-kernel loopback fast path — and on any security
 tooling: an EDR that inspects loopback packets adds tens of microseconds
 per syscall. That's the software stack, not the hardware; folding it in

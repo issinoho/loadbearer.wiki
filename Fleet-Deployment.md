@@ -135,3 +135,9 @@ need to redeploy to change how the fleet is graded.
   SYSTEM.
 - **Processes:** none spawned.
 - **Persistence:** none. It runs and exits.
+- **Reads:** machine inventory only — CPU, RAM, disks, GPU, and (on a
+  laptop) the battery's charge / health / cycle count via the OS power
+  interface. All of it lands in the `--output` JSON's `machine` block.
+  A machine running **on battery** during the sweep is flagged in the
+  report — its clocks may be power-capped, so prefer scheduling the run
+  when the fleet is docked.

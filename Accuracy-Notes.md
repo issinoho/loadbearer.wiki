@@ -64,6 +64,12 @@ The `low` / `medium` confidence flags exist precisely to tell you when
 a result was jittery. A `low`-confidence component in the "Why" line
 means "don't lean on this number" — re-run under better conditions.
 
+If a machine has a battery and is **discharging** during a run,
+`loadbearer` says so in the `BATTERY` block ("on battery power — clocks
+may be capped"). Take that as a prompt to plug in and re-run before
+trusting the grade. See
+[Benchmark Methodology](Benchmark-Methodology#battery).
+
 ## Queue depth
 
 The disk random-I/O subtests run at **queue depth 1** — one I/O

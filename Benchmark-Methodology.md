@@ -235,6 +235,34 @@ These are relative microbenchmarks: a fused-multiply-add loop and a
 streaming read, not a shader workload, an ML kernel, or a game. They
 rank GPUs; they don't predict frame times.
 
+## Battery
+
+Not a benchmark — an inventory read. On a machine with a battery,
+`loadbearer` reads the OS power-supply interface (sysfs on Linux, the
+battery IOCTL on Windows) once, at inventory time, and records:
+
+| Field | Meaning |
+| --- | --- |
+| **Charge** | State of charge, 0–100 %, and whether the pack is charging / discharging / full. |
+| **Health** | Present full-charge capacity as a fraction of the pack's **design** capacity — `energy_full / energy_full_design`. New pack ≈ 100 %; a worn one is lower. `unavailable` when the platform exposes no design capacity to divide by. |
+| **Cycles** | Charge/discharge cycle count, where the controller reports it. |
+| **Voltage / Temperature / Technology / Vendor / Model** | As reported; any the platform omits are left out. |
+
+`loadbearer info` prints the full set. A `run` prints a `BATTERY` block
+with a one-line wear verdict (`as-new` / `healthy` / `worn` / `degraded`
+/ `failing`, banded on the health percentage), and — if the machine is
+**on battery power** — a note that a power profile may be capping clocks,
+so the graded numbers should be treated with suspicion (the same reason
+[Accuracy Notes](Accuracy-Notes#thermals-and-background-load) says to run
+on mains).
+
+**Not in any grade.** Battery wear is a property of a consumable part,
+not of the silicon under test — like `network` and `gpu`, it is measured,
+shown, and stored in the result JSON's `machine.battery`, but it never
+moves a letter. A machine with **no battery** (desktop, server, most VMs)
+shows none of the above; nothing is skipped or errored, the section is
+simply absent.
+
 ## Soak (sustained load)
 
 Every graded subtest is a burst — a few hundred milliseconds of timed

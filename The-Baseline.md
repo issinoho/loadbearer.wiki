@@ -128,7 +128,7 @@ the number.
 | `schema` | `"loadbearer.result/1"` |
 | `tool_version` | the loadbearer version that produced it |
 | `timestamp` | RFC 3339, UTC |
-| `machine` | full inventory — identical to `loadbearer info --json` (host, OS, CPU model/vendor/cores, RAM, disks, and the GPU when one was found) |
+| `machine` | full inventory — identical to `loadbearer info --json` (host, OS, CPU model/vendor/cores, RAM, disks, and the GPU and battery when the machine has them) |
 | `config` | `profile`, `duration_preset`, `curve_k`, `seed`, `threads`, `baseline` name, `only` |
 | `raw` | every benchmark, every subtest: `direction`, `unit`, the median `value`, full `stats` (every timed run, median, mean, min, max, stddev, cv), and the `confidence` flag |
 | `components` | scored: per component a `score`, `grade`, `confidence`, a `graded` flag (whether it counts toward the overall — `false` for `network`), and per subtest the `value`, `baseline`, `ratio`, `score`, `confidence` |
