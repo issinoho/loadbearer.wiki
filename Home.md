@@ -27,6 +27,7 @@ the wiki links back to it rather than repeating it.
 | Make results reproducible / scriptable | `--seed`, `--config`, `--plain`, `--json` | [Configuration](Configuration), [Accuracy Notes](Accuracy-Notes) |
 | Trust the absolute scores, not just the deltas | build a baseline from your own hardware | [The Baseline](The-Baseline) |
 | Run it across a whole Windows estate | `loadbearer run --no-gpu --plain --target-dir ... --output ...` via PDQ / Intune | [Fleet Deployment](Fleet-Deployment) |
+| See what's using RAM right now (`ps_mem`-style) | `loadbearer mem` | [Memory by Program](Memory-by-Program) |
 | Understand a number in the report | — | [Scoring & Grades](Scoring-and-Grades), [Accuracy Notes](Accuracy-Notes) |
 
 ## How a run flows
@@ -73,6 +74,9 @@ the wiki links back to it rather than repeating it.
 - **[Fleet Deployment](Fleet-Deployment)** — running it unattended
   across a managed Windows estate (PDQ / Intune / GPO): the command
   line, the scratch file, the unsigned binary, and collecting results.
+- **[Memory by Program](Memory-by-Program)** — `loadbearer mem`: a
+  `ps_mem`-style per-program memory breakdown (true PSS on Linux, working
+  set on Windows). A diagnostic, not a benchmark.
 
 ## Design notes
 
