@@ -64,9 +64,9 @@ the wiki links back to it rather than repeating it.
 - **[Comparing Machines](Comparing-Machines)** — how `compare` builds a
   verdict from raw metrics, what its warnings mean, and reading the
   table for two or more machines.
-- **[The Baseline](The-Baseline)** — what `reference-v1` is, why it's
-  provisional, the result-file schema, and rebuilding a baseline from
-  your own result files.
+- **[The Baseline](The-Baseline)** — what `reference-v1` is (a small
+  7-machine calibration), the result-file schema, and rebuilding a
+  baseline from your own result files.
 - **[Configuration](Configuration)** — the `--config` TOML file: every
   key, the precedence rules, and example configs.
 - **[Accuracy Notes](Accuracy-Notes)** — what makes a result

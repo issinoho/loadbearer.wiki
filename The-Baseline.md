@@ -9,53 +9,75 @@ rather than only in a head-to-head.
 The built-in baseline is embedded in the binary at compile time; its
 source is
 [`baseline/reference-v1.toml`](https://github.com/issinoho/loadbearer/blob/main/baseline/reference-v1.toml).
-The values describe a hypothetical **mid-range 2021 thin-and-light
-laptop** — 8-core mobile CPU, dual-channel LPDDR4x, a Gen3 NVMe SSD:
+Each value is the **geometric mean of that metric across seven real
+machines** benchmarked at `--duration thorough` from the released
+(default, non-native) build:
+
+| host | CPU | cores | OS |
+| --- | --- | --- | --- |
+| SGS-D47TDY3 | Intel Core i7-1370P (2023) | 20 | Windows 11 |
+| dell-ubuntu | Intel Core i7-10510U (2019) | 8 | Linux |
+| ThinkPad-X280 | Intel Core i5-8350U (2018) | 8 | Linux |
+| DESKTOP-QRLKF2J | Intel N95 (2023) | 4 | Windows 11 |
+| docker-nuc | Intel Core i5-5250U (2015) | 4 | Linux |
+| LYNN-LAPTOP | Intel Core i5-6300U (2015) | 4 | Windows 10 |
+| openvms | Intel Celeron J4005 (2017) | 2 | Linux |
 
 | Component | Subtest | Baseline value |
 | --- | --- | --- |
-| cpu | int_single | 10000 Mops/s |
-| cpu | int_multi | 45000 Mops/s |
-| cpu | float_single | 8000 MFLOP/s |
-| cpu | float_multi | 70000 MFLOP/s |
-| cpu | hash | 4200 MiB/s |
-| cpu | compress | 68 MiB/s |
-| cpu | aes_gcm | 1800 MiB/s |
-| cpu | sha256 | 1800 MiB/s |
-| memory | bw_read | 22 GiB/s |
-| memory | bw_write | 16 GiB/s |
-| memory | bw_copy | 14 GiB/s |
-| memory | bw_read_mt | 28 GiB/s |
-| memory | latency | 95 ns |
-| disk | seq_write | 1500 MiB/s |
-| disk | seq_read | 3000 MiB/s |
-| disk | rand_read | 15000 IOPS |
-| disk | rand_write | 40000 IOPS |
-| network | tcp_stream | 7.0 GiB/s |
-| network | tcp_parallel | 20.0 GiB/s |
-| network | tcp_rtt | 14.0 µs |
-| network | udp_pps | 450 Kpps |
-| gpu | compute_fp32 | 1500 GFLOP/s |
-| gpu | bandwidth | 40 GiB/s |
+| cpu | int_single | 6432 Mops/s |
+| cpu | int_multi | 17660 Mops/s |
+| cpu | float_single | 5684 MFLOP/s |
+| cpu | float_multi | 23030 MFLOP/s |
+| cpu | hash | 1873 MiB/s |
+| cpu | compress | 44.37 MiB/s |
+| cpu | aes_gcm | 760.2 MiB/s |
+| cpu | sha256 | 355.7 MiB/s |
+| memory | bw_read | 10.64 GiB/s |
+| memory | bw_write | 6.849 GiB/s |
+| memory | bw_copy | 6.498 GiB/s |
+| memory | bw_read_mt | 16.32 GiB/s |
+| memory | latency | 147.6 ns |
+| disk | seq_write | 342.3 MiB/s |
+| disk | seq_read | 571.6 MiB/s |
+| disk | rand_read | 8195 IOPS |
+| disk | rand_write | 10820 IOPS |
+| network | tcp_stream | 1.956 GiB/s |
+| network | tcp_parallel | 2.939 GiB/s |
+| network | tcp_rtt | 39.80 µs |
+| network | udp_pps | 93.13 Kpps |
+| gpu | compute_fp32 | 282.0 GFLOP/s |
+| gpu | bandwidth | 20.52 GiB/s |
 
 A run that hits every one of these scores 1000 on every component and
-grades straight B. (The `gpu` anchors are an *integrated*-GPU class — an
-Iris Xe / Vega 8 — so a discrete card scores well above 1000 there.
-That's fine: GPU is not folded into the overall grade.)
+grades straight B. (The `gpu` row is the geomean over the four sample
+machines that had a usable GPU; GPU is not folded into the overall
+grade, so a discrete card scoring far above 1000 there is expected.)
 
-### It is provisional
+### It is a small sample
 
-These numbers are **synthetic anchors**, not an average of real
-hardware. They're internally consistent and put a 2021-ish ultrabook
-around 1000, but they haven't been calibrated against a fleet. So:
+Seven machines, **all Intel**, skewed toward older low-power laptops.
+Consequences:
 
-- Treat a single machine's absolute score and letter as *indicative* —
-  "around baseline", "clearly faster", "clearly slower".
+- The anchors sit low: against them a **current mainstream machine
+  grades A/S**, and the 2015-2018 chips land B/C.
+- Five of the seven lack the SHA instruction extension, so `sha256`
+  anchors at ~356 MiB/s — a machine *with* the extension scores several
+  times that on the subtest (the component geomean dampens it).
+- No AMD, no ARM, no desktop/workstation-class hardware.
+
+So:
+
+- Treat a single machine's absolute score and letter as a *rough
+  position*, not a verdict.
 - For anything that has to be defensible, use
   [`compare`](Comparing-Machines), which doesn't touch the baseline.
-- If you have representative hardware, [build your own
-  baseline](#recalibrating) and the absolute scores become meaningful
-  for your context.
+- The baseline is **calibration data, not part of the stability
+  contract** ([VERSIONING.md](https://github.com/issinoho/loadbearer/blob/main/VERSIONING.md));
+  it will be re-anchored as more machines are measured, and a
+  recalibration is a normal minor release even though it shifts everyone's
+  absolute numbers. If you have representative hardware,
+  [build your own](#recalibrating).
 
 If a benchmark subtest ever lacks a baseline entry, scoring fails with
 a hard error rather than silently skipping it — the baseline can't

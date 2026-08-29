@@ -107,12 +107,12 @@ The score maps to a letter:
 | **F** | below 400 |
 
 The bands are centred so that a machine matching the baseline
-everywhere scores exactly 1000 and lands in the **middle of B**. B is
-therefore "as good as a mid-range 2021 ultrabook"; A and S are
-genuinely faster than that; C and below are slower. Because the
-baseline is [provisional](The-Baseline), read a single machine's letter
-as a rough position, not a verdict — the comparison between two
-machines is the solid part.
+everywhere scores exactly 1000 and lands in the **middle of B**. Since
+[`reference-v1`](The-Baseline) is a small, older-leaning sample, "B" in
+practice means "around a mid-2010s Intel laptop" and a current
+mainstream machine grades A/S. Read a single machine's letter as a rough
+position, not a verdict — the comparison between two machines is the
+solid part.
 
 ## Confidence
 
