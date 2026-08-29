@@ -21,6 +21,7 @@ the wiki links back to it rather than repeating it.
 | Decide between two (or more) machines | `loadbearer run --output a.json` on each, then `loadbearer compare a.json b.json` | [Comparing Machines](Comparing-Machines) |
 | Test the real network link between two machines | `loadbearer net-server` on one, `loadbearer run --net-target HOST:PORT` on the other | [Benchmark Methodology](Benchmark-Methodology#the-link-test) |
 | See if a laptop throttles under a long load | `loadbearer soak`, or `loadbearer run --soak` | [Benchmark Methodology](Benchmark-Methodology#soak-sustained-load) |
+| Check a laptop's battery wear | `loadbearer info`, or any `loadbearer run` | [Benchmark Methodology](Benchmark-Methodology#battery) |
 | Score for a specific workload, not "general" | `loadbearer run --profile dev-workstation` | [Scoring & Grades](Scoring-and-Grades#profiles) |
 | Re-grade an old result against a new baseline / profile / curve | `loadbearer score result.json --baseline our-fleet.toml` | [The Baseline](The-Baseline#re-scoring-without-re-running) |
 | Make results reproducible / scriptable | `--seed`, `--config`, `--plain`, `--json` | [Configuration](Configuration), [Accuracy Notes](Accuracy-Notes) |
@@ -45,12 +46,16 @@ the wiki links back to it rather than repeating it.
 3. **Report.** The scored result is printed (a TUI in a terminal, plain
    text or JSON otherwise) and, with `--output`, written as a versioned
    JSON file that [`compare`](Comparing-Machines) and
-   [`baseline`](The-Baseline#recalibrating) can read.
+   [`baseline`](The-Baseline#recalibrating) can read. On a machine with a
+   battery, the report also carries a `BATTERY` block — charge, health
+   (full-charge vs design capacity), cycle count — shown but never
+   [graded](Benchmark-Methodology#battery), like `network` and `gpu`.
 
 ## Pages
 
 - **[Benchmark Methodology](Benchmark-Methodology)** — exactly what the
-  CPU, memory, disk and network kernels do, how they're timed, and why.
+  CPU, memory, disk and network kernels do, how they're timed, and why;
+  plus the GPU, battery and sustained-load reads.
 - **[Scoring & Grades](Scoring-and-Grades)** — the ratio → curve →
   geometric-mean pipeline, the grade bands, confidence, and the four
   scoring profiles, all with worked numbers.
