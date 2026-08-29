@@ -88,6 +88,13 @@ repository is configured with a code-signing certificate
 (`WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` secrets) — otherwise build
 from source and sign with your own cert.
 
+For provenance when vetting an unsigned build, loadbearer is listed on
+[Tiny Tool Town](https://www.tinytooltown.com/tools/loadbearer) — its
+intake checks that the linked repository is real, carries an OSI licence
+(MIT here), and has a README. That is a directory listing, not a
+signature or an audit; the file-hash rule above is still what actually
+gates execution.
+
 ## Do not put these in a package
 
 | Command | Why not |
