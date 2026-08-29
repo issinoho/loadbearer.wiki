@@ -70,30 +70,26 @@ step to the package to get the space back immediately:
 del /q "%ProgramData%\loadbearer\.loadbearer-scratch.*" 2>nul
 ```
 
-## The unsigned binary
+## Signing, SmartScreen and Smart App Control
 
-The released `.exe` is **not Authenticode-signed**. On a machine with
-**WDAC or AppLocker** enforced, add a **file-hash** allow rule for
-`loadbearer.exe` — hash rules permit an unsigned binary; publisher rules
-don't. Take the hash from the `SHA256SUMS` file on the
-[release page](https://github.com/issinoho/loadbearer/releases/latest)
-(it lists the bare `loadbearer.exe` hash, not just the archive) or from
-`Get-FileHash loadbearer.exe`.
+Releases are Authenticode-signed through
+[SignPath.io](https://signpath.io)'s free programme for open source
+(certificate by the [SignPath Foundation](https://signpath.org)); the CI
+job signs the `.exe` when the repository's `SIGNPATH_API_TOKEN` /
+`SIGNPATH_ORGANIZATION_ID` are set, and ships it unsigned otherwise.
 
-SmartScreen shows an "unrecognized app" prompt for interactive launches;
-it does not block a SYSTEM-context deploy.
+| Control | Behaviour |
+| --- | --- |
+| **SmartScreen** | "Unrecognised app" on the first interactive launch until the certificate builds download reputation — *More info → Run anyway*, or `Unblock-File`. Does **not** block a SYSTEM-context deploy. |
+| **WDAC / AppLocker** | Honour explicit rules. Add a **publisher** rule for the SignPath Foundation certificate, or a **file-hash** rule for `loadbearer.exe` — hash from the release's `SHA256SUMS` (it lists the bare `loadbearer.exe` hash, not just the archive) or `Get-FileHash`. Hash rules permit an unsigned binary. |
+| **Smart App Control** | Blocks any binary that isn't signed **and** known-good to Microsoft's reputation service — "An Application Control policy has blocked this file". **No allow rule, no hash exception applies.** SAC is on by default on clean Windows 11 installs. A freshly-signed build can still be blocked until reputation accrues. On a SAC estate: deploy from a context SAC doesn't gate, use machines without SAC, or build from source. |
 
-The release workflow Authenticode-signs the binary automatically if the
-repository is configured with a code-signing certificate
-(`WINDOWS_PFX_BASE64` / `WINDOWS_PFX_PASSWORD` secrets) — otherwise build
-from source and sign with your own cert.
-
-For provenance when vetting an unsigned build, loadbearer is listed on
+For provenance when vetting a build, loadbearer is listed on
 [Tiny Tool Town](https://www.tinytooltown.com/tools/loadbearer) — its
 intake checks that the linked repository is real, carries an OSI licence
 (MIT here), and has a README. That is a directory listing, not a
-signature or an audit; the file-hash rule above is still what actually
-gates execution.
+signature or an audit; the signature and the rules above are what
+actually gate execution.
 
 ## Do not put these in a package
 
