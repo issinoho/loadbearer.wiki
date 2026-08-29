@@ -69,6 +69,8 @@ total.
 
 ```json
 {
+  "schema": "loadbearer.mem/1",
+  "tool_version": "1.0.0",
   "source": "pss",
   "programs": [
     { "name": "firefox", "processes": 17,

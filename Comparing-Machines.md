@@ -127,10 +127,11 @@ of producing an empty verdict.
 
 ## JSON output
 
-`--json` emits the full structure — `machines`, `warnings`,
-`components` (with per-subtest `values` and `rel` arrays, one entry per
-machine), and `overall` (`rel`, `ranking`, `summary`). Useful for
-feeding a dashboard or asserting on a threshold in CI:
+`--json` emits the full structure — `schema` (`"loadbearer.compare/1"`),
+`tool_version`, `machines`, `warnings`, `components` (with per-subtest
+`values` and `rel` arrays, one entry per machine), and `overall` (`rel`,
+`ranking`, `summary`). Useful for feeding a dashboard or asserting on a
+threshold in CI:
 
 ```
 loadbearer compare baseline.json candidate.json --json \
