@@ -83,18 +83,20 @@ model loadbearer isn't sure about simply gets no block.
 
 ## Build ISA
 
-The references are all measured on the released **portable (SSE2)**
-build. A build made with `-C target-cpu=native` (or custom `RUSTFLAGS`)
-runs wider float / hash / crypto kernels — AVX2, AVX-512, SHA — and will
-sit **above** the reference for reasons that have nothing to do with the
-silicon's health.
+The references are measured on the released **portable** build — SSE2 on
+x86, NEON on Arm. An x86 build made with `-C target-cpu=native` (or
+custom `RUSTFLAGS`) runs wider float / hash / crypto kernels — AVX2,
+AVX-512, SHA — and will sit **above** the reference for reasons that have
+nothing to do with the silicon's health.
 
-So every result file now records
+So every result file records
 [`config.build_isa`](The-Baseline#result-files): `sse2` for the released
-build, `avx2` / `avx512` for a native build (`neon` on ARM, the bare
-arch otherwise). A non-`sse2` build still gets a comparison, but the
-verdict is flagged **indicative only** and doesn't use the ±5% bands.
-`build_isa` is empty in result files written before 1.1.
+x86 build, `avx` / `avx2` / `avx512` for a native x86 build, `neon` on
+Arm, the bare arch otherwise. An AVX-or-wider x86 build still gets a
+comparison, but the verdict is flagged **indicative only** and doesn't
+use the ±5% bands — expect it above the reference. A portable build
+(`sse2` or `neon`) compares straight. `build_isa` is empty in result
+files written before 1.1.
 
 ## `loadbearer models`
 
