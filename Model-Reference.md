@@ -57,6 +57,15 @@ A single reference sample is common early in the table's life; when an
 entry has `samples = 1` the block says so and treats the number as
 indicative.
 
+The references are measured at **`--duration thorough`**. A shorter
+preset has a smaller working set and a shorter budget, so it reads
+systematically off against them — high when the machine is cool, and it
+can swing the other way once it's warm. When the run's preset isn't
+`thorough` the block prints `(this run used the <preset> preset; the
+reference is measured at thorough … treat the gap as approximate)`, and
+the JSON `model_ref` entry carries a `run_preset` field (omitted when it
+was `thorough`). For a number you can lean on, run `--duration thorough`.
+
 ## Matching
 
 The machine's CPU/GPU model string is normalised — `(R)`/`(TM)` dropped,

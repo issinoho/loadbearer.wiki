@@ -162,7 +162,7 @@ the number.
 | `overall` | `score`, `grade`, `profile`, and the `why` lines — computed from the graded components only |
 | `link` | present only when `--net-target` was used: `target`, `tcp_upload_gibps`, `tcp_rtt_us`, `udp_send_kpps` — ungraded, not part of `raw`/`components` |
 | `soak` | present only when `--soak` was used: every per-second `sample` (`t_secs`, `rate`, `mhz`) plus the derived `peak_rate`, `steady_rate`, `retained_pct`, `onset_secs`, `steady_cv_pct`, `mhz_peak`/`mhz_steady` — ungraded, not part of `raw`/`components` |
-| `model_ref` | present only when the CPU / GPU model is in the [model reference table](Model-Reference): per matched component the `component`, matched `model`, `build_isa`, per-subtest `value`/`reference`/`delta_pct`, the geometric-mean `delta_pct` and a `verdict`. Ungraded; absent with `--no-model-ref` or no match |
+| `model_ref` | present only when the CPU / GPU model is in the [model reference table](Model-Reference): per matched component the `component`, matched `model`, `build_isa`, `run_preset` (only when not `thorough` — the preset the references are measured at), per-subtest `value`/`reference`/`delta_pct`, the geometric-mean `delta_pct` and a `verdict`. Ungraded; absent with `--no-model-ref` or no match |
 
 Because `raw` is preserved in full, a result file is a permanent
 record: [`loadbearer score`](#re-scoring-without-re-running) can re-grade
