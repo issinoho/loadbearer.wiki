@@ -8,9 +8,9 @@ in the repo.
 ## Covered — a breaking change here is a major release
 
 - **The CLI.** The set of subcommands (`run`, `compare`, `score`, `soak`,
-  `info`, `mem`, `list`, `baseline`, `net-server`) and their flags. Removing or
-  renaming a subcommand or a flag, or changing what a flag accepts, is
-  breaking. *Adding* a subcommand or an optional flag is not.
+  `info`, `mem`, `list`, `baseline`, `models`, `net-server`) and their flags.
+  Removing or renaming a subcommand or a flag, or changing what a flag accepts,
+  is breaking. *Adding* a subcommand or an optional flag is not.
 - **The `schema`-tagged JSON formats.** Every machine-readable document carries a
   `schema` string:
 
@@ -34,6 +34,10 @@ in the repo.
   [`compare`](Comparing-Machines) for a baseline-independent answer.
 - **The reference baseline.** It is calibration data, not API. Re-anchoring it
   to more or newer hardware is a normal minor/patch change.
+- **The [model reference table](Model-Reference)** (`baseline/models/`, embedded)
+  and the `model_ref` "vs typical hardware" block it drives. Also calibration
+  data: entries and values change as more machines are measured, and the block
+  is never folded into a grade.
 - **Human-readable output** — the `--plain` layout, the TUI, the "why" wording.
 - **The [diagnostic log](Configuration#diagnostic-logging)** — location, line
   format, which events are logged.

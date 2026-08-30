@@ -19,6 +19,7 @@ the wiki links back to it rather than repeating it.
 | --- | --- | --- |
 | Grade this machine | `loadbearer run` | [Benchmark Methodology](Benchmark-Methodology), [Scoring & Grades](Scoring-and-Grades) |
 | Decide between two (or more) machines | `loadbearer run --output a.json` on each, then `loadbearer compare a.json b.json` | [Comparing Machines](Comparing-Machines) |
+| Check whether a chip is performing to spec for its model | `loadbearer run` (adds a "vs typical hardware" block automatically) | [Model Reference](Model-Reference) |
 | Test the real network link between two machines | `loadbearer net-server` on one, `loadbearer run --net-target HOST:PORT` on the other | [Benchmark Methodology](Benchmark-Methodology#the-link-test) |
 | See if a laptop throttles under a long load | `loadbearer soak`, or `loadbearer run --soak` | [Benchmark Methodology](Benchmark-Methodology#soak-sustained-load) |
 | Check a laptop's battery wear | `loadbearer info`, or any `loadbearer run` | [Benchmark Methodology](Benchmark-Methodology#battery) |
@@ -52,6 +53,9 @@ the wiki links back to it rather than repeating it.
    battery, the report also carries a `BATTERY` block — charge, health
    (full-charge vs design capacity), cycle count — shown but never
    [graded](Benchmark-Methodology#battery), like `network` and `gpu`.
+   When the CPU or GPU model is in the
+   [model reference table](Model-Reference), a **vs typical hardware**
+   block is added too — also ungraded.
 
 ## Pages
 
@@ -67,6 +71,9 @@ the wiki links back to it rather than repeating it.
 - **[The Baseline](The-Baseline)** — what `reference-v1` is (a small
   7-machine calibration), the result-file schema, and rebuilding a
   baseline from your own result files.
+- **[Model Reference](Model-Reference)** — the per-model "vs typical
+  hardware" table: whether *this* CPU or GPU is performing to spec for
+  what it is, `loadbearer models`, and `compare --against`. Ungraded.
 - **[Configuration](Configuration)** — the `--config` TOML file: every
   key, the precedence rules, and example configs.
 - **[Accuracy Notes](Accuracy-Notes)** — what makes a result

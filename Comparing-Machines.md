@@ -8,6 +8,7 @@ loadbearer compare thinkpad.json precision.json
 loadbearer compare a.json b.json c.json d.json        # any number ≥ 2
 loadbearer compare a.json b.json --plain              # force the text table
 loadbearer compare a.json b.json --json               # structured output
+loadbearer compare mine.json --against "i7-1370P"     # one file + a model
 ```
 
 In an interactive terminal `compare` opens a **scrollable coloured view**
@@ -16,6 +17,26 @@ red, the reference column dimmed. `↑`/`↓`/`PgUp`/`PgDn`/`Home`/`End` (or
 `j`/`k`/`space`/`g`/`G`) scroll; `q` / `Esc` / `Enter` exits. `--plain`
 forces the static text table (and is the default when the output is piped
 or redirected); `--json` is unaffected.
+
+## Against a model you don't have
+
+*New in 1.1.0.* `--against MODEL` adds a synthetic machine built from the
+[model reference table](Model-Reference) — the expected raw values for
+that CPU or GPU model — so a single result can be lined up against a chip
+you can't run loadbearer on:
+
+```
+loadbearer compare mine.json --against "i7-1370P"
+```
+
+With `--against`, `compare` accepts **one** result file (it's the
+reference; the model is the second machine). The synthetic machine is
+**CPU and GPU only**, so memory / disk / network rows drop out of that
+comparison, and its "reference" preset is exempt from the
+different-presets warning. The model is matched exactly as a live `run`
+matches (normalised string, else a distinctive SKU token). See
+[`loadbearer models`](Model-Reference#loadbearer-models) to print what's
+in the table.
 
 ## It uses the raw metrics, not the scores
 

@@ -4,6 +4,11 @@ The baseline is the set of reference measurements every raw value is
 compared against. It's what makes a score mean something on its own
 rather than only in a head-to-head.
 
+> Not to be confused with the [model reference table](Model-Reference),
+> added in 1.1.0: the baseline is one fixed set of numbers every machine
+> is graded against; the model reference table holds per-CPU/GPU-model
+> expected values and drives the ungraded "vs typical hardware" block.
+
 ## `reference-v1`
 
 The built-in baseline is embedded in the binary at compile time; its
@@ -151,12 +156,13 @@ the number.
 | `tool_version` | the loadbearer version that produced it |
 | `timestamp` | RFC 3339, UTC |
 | `machine` | full inventory — identical to `loadbearer info --json` (host, OS, CPU model/vendor/cores, RAM, disks, and the GPU and battery when the machine has them) |
-| `config` | `profile`, `duration_preset`, `curve_k`, `seed`, `threads`, `baseline` name, `only` |
+| `config` | `profile`, `duration_preset`, `curve_k`, `seed`, `threads`, `baseline` name, `only`, and `build_isa` — the widest x86 instruction set the CPU kernels may use (`sse2` for the released build, `avx2` / `avx512` for a `target-cpu=native` build). Empty in files written before 1.1. |
 | `raw` | every benchmark, every subtest: `direction`, `unit`, the median `value`, full `stats` (every timed run, median, mean, min, max, stddev, cv), and the `confidence` flag |
 | `components` | scored: per component a `score`, `grade`, `confidence`, a `graded` flag (whether it counts toward the overall — `false` for `network`), and per subtest the `value`, `baseline`, `ratio`, `score`, `confidence` |
 | `overall` | `score`, `grade`, `profile`, and the `why` lines — computed from the graded components only |
 | `link` | present only when `--net-target` was used: `target`, `tcp_upload_gibps`, `tcp_rtt_us`, `udp_send_kpps` — ungraded, not part of `raw`/`components` |
 | `soak` | present only when `--soak` was used: every per-second `sample` (`t_secs`, `rate`, `mhz`) plus the derived `peak_rate`, `steady_rate`, `retained_pct`, `onset_secs`, `steady_cv_pct`, `mhz_peak`/`mhz_steady` — ungraded, not part of `raw`/`components` |
+| `model_ref` | present only when the CPU / GPU model is in the [model reference table](Model-Reference): per matched component the `component`, matched `model`, `build_isa`, per-subtest `value`/`reference`/`delta_pct`, the geometric-mean `delta_pct` and a `verdict`. Ungraded; absent with `--no-model-ref` or no match |
 
 Because `raw` is preserved in full, a result file is a permanent
 record: [`loadbearer score`](#re-scoring-without-re-running) can re-grade

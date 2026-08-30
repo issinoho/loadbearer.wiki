@@ -6,6 +6,7 @@
 - [Scoring &amp; Grades](Scoring-and-Grades)
 - [Comparing Machines](Comparing-Machines)
 - [The Baseline](The-Baseline)
+- [Model Reference](Model-Reference)
 - [Configuration](Configuration)
 - [Accuracy Notes](Accuracy-Notes)
 - [Fleet Deployment](Fleet-Deployment)
@@ -19,10 +20,11 @@
 - `score` — [re-grade a result file](The-Baseline#re-scoring-without-re-running)
 - `soak` — [sustained-load / throttle test](Benchmark-Methodology#soak-sustained-load)
 - `baseline` — [build a baseline](The-Baseline#recalibrating)
+- `models` — [per-model reference table](Model-Reference#loadbearer-models)
 - `net-server` — [real link test](Benchmark-Methodology#the-link-test)
 - `mem` — [per-program memory (ps_mem-style)](Memory-by-Program)
 - `info` &middot; `list` — inventory &amp; catalogue
 
 **Not in the grade**
 
-- [network](Scoring-and-Grades#4-overall-score) &middot; [gpu](Benchmark-Methodology#gpu) &middot; [battery health](Benchmark-Methodology#battery) &middot; [`--net-target` link](Benchmark-Methodology#the-link-test) &middot; [`--soak`](Benchmark-Methodology#soak-sustained-load)
+- [network](Scoring-and-Grades#4-overall-score) &middot; [gpu](Benchmark-Methodology#gpu) &middot; [battery health](Benchmark-Methodology#battery) &middot; [`--net-target` link](Benchmark-Methodology#the-link-test) &middot; [`--soak`](Benchmark-Methodology#soak-sustained-load) &middot; [vs typical hardware](Model-Reference)

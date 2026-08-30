@@ -93,6 +93,12 @@ the rest. Both are measured, shown in their own report block, stored in
 the result JSON (`link`, `soak`), and used by `compare` in a separate
 block — but they never touch a grade.
 
+The **[vs typical hardware](Model-Reference)** block (1.1.0+) is the same
+kind of thing: when the CPU or GPU model is known, the report shows how
+this run compares to a healthy example of that model, stored in the JSON
+as `model_ref`. It is a per-model check, not a score, and is never folded
+into the letter.
+
 ## Grades
 
 The score maps to a letter:
