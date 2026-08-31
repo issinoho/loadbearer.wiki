@@ -133,8 +133,19 @@ small, older-leaning, all-Intel sample (see
 caveats, which apply here too), plus an **Apple M3 Pro** added in 1.1.2
 as the first non-x86 entry (a portable Arm/NEON run; its `aes_gcm` /
 `sha256` figures are low only because loadbearer's build doesn't use
-Arm's crypto instructions). To add a model, or add samples to an
-existing one:
+Arm's crypto instructions) and an **Intel Core i7-1265U** (12th-gen Core
+U) added in 1.1.3.
+
+The i7-1265U went in **CPU-only**. Its integrated GPU enumerates as
+"Intel Iris Xe Graphics" — the same string as the P-series part already
+in `gpu.toml` — but a 15 W U-series Iris Xe runs well under a 28 W
+P-series one at the same name. Averaging the two into one entry would
+leave both reading "below par", so the U-series GPU is held back until
+the table can tell the two apart. If your `run` shows a healthy CPU but a
+GPU 40–60% under a "typical Intel Iris Xe Graphics", a name collision
+like this — not your hardware — is the likely cause.
+
+To add a model, or add samples to an existing one:
 
 ```
 # collect thorough runs of the model, one file each
