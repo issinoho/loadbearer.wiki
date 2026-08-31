@@ -10,7 +10,7 @@ doesn't try to measure.
 
 The CPU integer and float kernels compile to whatever vector width the
 target CPU allows. A default `cargo build --release` targets the
-portable **SSE2** baseline (2-wide `f64`). Building with:
+portable **SSE2** baseline (2-wide `f64`) on x86. Building with:
 
 ```
 RUSTFLAGS="-C target-cpu=native" cargo build --release
@@ -18,13 +18,18 @@ RUSTFLAGS="-C target-cpu=native" cargo build --release
 
 lets them use AVX2 or AVX-512 where the machine has them, which raises
 the CPU numbers — sometimes substantially on the float and hash
-subtests.
+subtests. On **Apple Silicon / Arm** a default build already uses NEON
+and there is no wider tier, so a plain release build *is* the native
+one; `aes_gcm` and `sha256` still read low there because the build
+doesn't include the Arm crypto backends.
 
 This is fine as long as **both machines you're comparing use the same
 build.** The released binaries are portable builds; if you build native
 on one machine, build native on the other too, or compare a released
-binary against a released binary. `compare` can't detect this
-mismatch — it's on you.
+binary against a released binary. `compare` doesn't check this — but the
+result file records `config.build_isa` (`sse2` / `avx2` / `avx512` /
+`neon`), so you can, and the "vs typical hardware" block flags an
+AVX-or-wider build itself.
 
 ## Filesystem choice for the disk benchmark
 

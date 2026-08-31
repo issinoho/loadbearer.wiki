@@ -59,10 +59,16 @@ how hyperthreading and turbo behave under all-core load — that spread
 is a real property of the chip.
 
 **Build flags matter here.** The integer and float kernels compile to
-whatever vector width the target allows. A default build is SSE2
+whatever vector width the target allows. A default x86 build is SSE2
 (2-wide f64); `RUSTFLAGS="-C target-cpu=native"` lets them use AVX2 or
-AVX-512 where present, which raises the absolute numbers. Only compare
-builds made the same way — see [Accuracy Notes](Accuracy-Notes#build-flags).
+AVX-512 where present, which raises the absolute numbers. On Apple
+Silicon / Arm a default build already uses NEON and there is no wider
+tier, so a plain release build is the native one. Only compare builds
+made the same way — see [Accuracy Notes](Accuracy-Notes#build-flags).
+The `aes_gcm` and `sha256` subtests use the CPU's AES / SHA instructions
+on x86 but **not** on Arm (the build doesn't pull in the Arm crypto
+backends), so on Apple Silicon those two read low — a property of
+loadbearer, not the chip.
 
 ## Memory
 
@@ -115,7 +121,10 @@ reflect the device and not the OS page cache. A one-block probe read
 confirms the filesystem actually honours it; if it doesn't (some
 network and overlay filesystems reject `O_DIRECT`), loadbearer falls
 back to buffered I/O, calls `posix_fadvise(DONTNEED)` where it can, and
-records a note that the read figures may be cache-influenced.
+records a note that the read figures may be cache-influenced. macOS has
+no unbuffered path wired up at all, so a run there always takes that
+buffered fallback — its disk-read figures are page-cache-influenced, and
+the note says so.
 
 **The scratch file** (`.loadbearer-scratch.<pid>` in `--target-dir`,
 1 GiB at `normal`) is created once, filled with pseudo-random bytes so

@@ -96,6 +96,13 @@ runs with no configuration. A `run` writes a few GiB to `--target-dir`
 for the disk benchmark and deletes it afterwards; `--only cpu,memory`
 skips that entirely.
 
+**Platforms.** Windows and Linux (x86-64) get a pre-built binary each
+release; **macOS on Apple Silicon** builds and runs from source
+(`cargo install --git …`) with every component working — see the
+[README](https://github.com/issinoho/loadbearer#macos-apple-silicon) for
+the two caveats (buffered disk I/O, no Arm crypto in `aes_gcm` /
+`sha256`). CI covers Windows and Linux.
+
 The scoring is intentionally boring and transparent: a documented curve
 over a documented baseline, geometric means throughout, no hidden
 weighting. If you disagree with a grade band or a profile weight, they

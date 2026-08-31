@@ -130,7 +130,10 @@ preset is exempt from the usual mismatched-preset warning.
 The seed is the **seven machines that calibrated `reference-v1`** — a
 small, older-leaning, all-Intel sample (see
 [The Baseline](The-Baseline#it-is-a-small-sample) for the list and the
-caveats, which apply here too). To add a model, or add samples to an
+caveats, which apply here too), plus an **Apple M3 Pro** added in 1.1.2
+as the first non-x86 entry (a portable Arm/NEON run; its `aes_gcm` /
+`sha256` figures are low only because loadbearer's build doesn't use
+Arm's crypto instructions). To add a model, or add samples to an
 existing one:
 
 ```
