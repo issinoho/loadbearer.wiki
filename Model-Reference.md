@@ -133,8 +133,10 @@ small, older-leaning, all-Intel sample (see
 caveats, which apply here too), plus an **Apple M3 Pro** added in 1.1.2
 as the first non-x86 entry (a portable Arm/NEON run; its `aes_gcm` /
 `sha256` figures are low only because loadbearer's build doesn't use
-Arm's crypto instructions) and an **Intel Core i7-1265U** (12th-gen Core
-U) added in 1.1.3.
+Arm's crypto instructions), an **Intel Core i7-1265U** (12th-gen Core
+U) added in 1.1.3, and an **Apple M4** (base part, 10-core CPU / 8-core
+GPU) added in 1.1.4 as a CPU **and** GPU entry — a portable Arm/NEON run
+with the same `aes_gcm` / `sha256` caveat as the M3 Pro.
 
 The i7-1265U went in **CPU-only**. Its integrated GPU enumerates as
 "Intel Iris Xe Graphics" — the same string as the P-series part already
