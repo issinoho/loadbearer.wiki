@@ -92,7 +92,13 @@ GitHub's Sigstore, no certificate needed). This stays valid for the Linux
 tarball for the life of the release, but stops matching the Windows `.zip`
 once it has been re-signed — signing changes its bytes, so the attestation
 CI made for the original unsigned archive no longer applies; the
-Authenticode signature is the trust anchor for that file instead. loadbearer
+Authenticode signature is the trust anchor for that file instead.
+`SHA256SUMS` also carries a detached GPG signature from a project-dedicated
+key (fingerprint and import instructions in
+[CODE_SIGNING_POLICY.md](https://github.com/issinoho/loadbearer/blob/main/CODE_SIGNING_POLICY.md)),
+present for as long as `SHA256SUMS` matches what CI built — same caveat,
+removed rather than left stale once the Windows re-sign regenerates it.
+loadbearer
 is also listed on
 [Tiny Tool Town](https://www.tinytooltown.com/tools/loadbearer) — its
 intake checks that the linked repository is real, carries an OSI licence
