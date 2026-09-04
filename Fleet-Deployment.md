@@ -72,24 +72,24 @@ del /q "%ProgramData%\loadbearer\.loadbearer-scratch.*" 2>nul
 
 ## Signing, SmartScreen and Smart App Control
 
-Releases are Authenticode-signed through
-[SignPath.io](https://signpath.io)'s free programme for open source
-(certificate by the [SignPath Foundation](https://signpath.org)); the CI
-job signs the `.exe` when the repository's `SIGNPATH_API_TOKEN` /
-`SIGNPATH_ORGANIZATION_ID` are set, and ships it unsigned otherwise.
+The release binaries are **not code-signed** — no Authenticode signature
+on the `.exe`. Downloads are verified by a build-provenance attestation
+and `SHA256SUMS` (see [CODE_SIGNING_POLICY.md](https://github.com/issinoho/loadbearer/blob/main/CODE_SIGNING_POLICY.md)).
 
 | Control | Behaviour |
 | --- | --- |
-| **SmartScreen** | "Unrecognised app" on the first interactive launch until the certificate builds download reputation — *More info → Run anyway*, or `Unblock-File`. Does **not** block a SYSTEM-context deploy. |
-| **WDAC / AppLocker** | Honour explicit rules. Add a **publisher** rule for the SignPath Foundation certificate, or a **file-hash** rule for `loadbearer.exe` — hash from the release's `SHA256SUMS` (it lists the bare `loadbearer.exe` hash, not just the archive) or `Get-FileHash`. Hash rules permit an unsigned binary. |
-| **Smart App Control** | Blocks any binary that isn't signed **and** known-good to Microsoft's reputation service — "An Application Control policy has blocked this file". **No allow rule, no hash exception applies.** SAC is on by default on clean Windows 11 installs. A freshly-signed build can still be blocked until reputation accrues. On a SAC estate: deploy from a context SAC doesn't gate, use machines without SAC, or build from source. |
+| **SmartScreen** | "Unrecognised app" on the first interactive launch — *More info → Run anyway*, or `Unblock-File`. Does **not** block a SYSTEM-context deploy. |
+| **WDAC / AppLocker** | Honour explicit rules. With no publisher signature, use a **file-hash** rule for `loadbearer.exe` — hash from the release's `SHA256SUMS` (it lists the bare `loadbearer.exe` hash, not just the archive) or `Get-FileHash`. Hash rules permit an unsigned binary. |
+| **Smart App Control** | Blocks any binary that isn't signed **and** known-good to Microsoft's reputation service — "An Application Control policy has blocked this file". **No allow rule, no hash exception applies.** SAC is on by default on clean Windows 11 installs. On a SAC estate: deploy from a context SAC doesn't gate, use machines without SAC, or build from source. |
 
-For provenance when vetting a build, loadbearer is listed on
+For provenance when vetting a build, verify the release archive with
+`gh attestation verify <file> --repo issinoho/loadbearer` (trust root is
+GitHub's Sigstore, no certificate needed). loadbearer is also listed on
 [Tiny Tool Town](https://www.tinytooltown.com/tools/loadbearer) — its
 intake checks that the linked repository is real, carries an OSI licence
-(MIT here), and has a README. That is a directory listing, not a
-signature or an audit; the signature and the rules above are what
-actually gate execution.
+(MIT here), and has a README. That is a directory listing, not an audit;
+the attestation, the checksums, and the rules above are what actually
+gate execution.
 
 ## Do not put these in a package
 
