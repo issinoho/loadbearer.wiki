@@ -72,19 +72,28 @@ del /q "%ProgramData%\loadbearer\.loadbearer-scratch.*" 2>nul
 
 ## Signing, SmartScreen and Smart App Control
 
-The release binaries are **not code-signed** — no Authenticode signature
-on the `.exe`. Downloads are verified by a build-provenance attestation
-and `SHA256SUMS` (see [CODE_SIGNING_POLICY.md](https://github.com/issinoho/loadbearer/blob/main/CODE_SIGNING_POLICY.md)).
+Release `.exe`s are Authenticode-signed with a **Certum Open Source Code
+Signing** certificate (cloud-held, via SimplySign) — but by the maintainer,
+by hand, shortly after each release publishes, not by CI. Certum's cloud
+certificate has no unattended-signing API, so a release can be briefly
+unsigned right after it's tagged; check a given download with
+`Get-AuthenticodeSignature` rather than assuming either way. See
+[CODE_SIGNING_POLICY.md](https://github.com/issinoho/loadbearer/blob/main/CODE_SIGNING_POLICY.md).
 
 | Control | Behaviour |
 | --- | --- |
-| **SmartScreen** | "Unrecognised app" on the first interactive launch — *More info → Run anyway*, or `Unblock-File`. Does **not** block a SYSTEM-context deploy. |
-| **WDAC / AppLocker** | Honour explicit rules. With no publisher signature, use a **file-hash** rule for `loadbearer.exe` — hash from the release's `SHA256SUMS` (it lists the bare `loadbearer.exe` hash, not just the archive) or `Get-FileHash`. Hash rules permit an unsigned binary. |
-| **Smart App Control** | Blocks any binary that isn't signed **and** known-good to Microsoft's reputation service — "An Application Control policy has blocked this file". **No allow rule, no hash exception applies.** SAC is on by default on clean Windows 11 installs. On a SAC estate: deploy from a context SAC doesn't gate, use machines without SAC, or build from source. |
+| **SmartScreen** | Unsigned: "Unrecognised app" on the first interactive launch — *More info → Run anyway*, or `Unblock-File`. Signed: still not instant — this is an OV certificate, so the prompt eases as download reputation accrues rather than clearing immediately. Neither blocks a SYSTEM-context deploy. |
+| **WDAC / AppLocker** | Honour explicit rules. Once signed, add a **publisher** rule for the Certum certificate; otherwise (or as a fallback) a **file-hash** rule for `loadbearer.exe` — hash from the release's `SHA256SUMS` (it lists the bare `loadbearer.exe` hash, not just the archive) or `Get-FileHash`. Hash rules work on an unsigned binary. |
+| **Smart App Control** | Blocks any binary that isn't signed **and** known-good to Microsoft's reputation service — "An Application Control policy has blocked this file". **No allow rule, no hash exception applies to an unsigned build.** SAC is on by default on clean Windows 11 installs. A signed build clears the "signed" half of the check immediately. On a SAC estate ahead of that: deploy from a context SAC doesn't gate, use machines without SAC, or build from source. |
 
 For provenance when vetting a build, verify the release archive with
 `gh attestation verify <file> --repo issinoho/loadbearer` (trust root is
-GitHub's Sigstore, no certificate needed). loadbearer is also listed on
+GitHub's Sigstore, no certificate needed). This stays valid for the Linux
+tarball for the life of the release, but stops matching the Windows `.zip`
+once it has been re-signed — signing changes its bytes, so the attestation
+CI made for the original unsigned archive no longer applies; the
+Authenticode signature is the trust anchor for that file instead. loadbearer
+is also listed on
 [Tiny Tool Town](https://www.tinytooltown.com/tools/loadbearer) — its
 intake checks that the linked repository is real, carries an OSI licence
 (MIT here), and has a README. That is a directory listing, not an audit;
