@@ -141,18 +141,27 @@ caveats, which apply here too), plus an **Apple M3 Pro** added in 1.1.2
 as the first non-x86 entry (a portable Arm/NEON run; its `aes_gcm` /
 `sha256` figures are low only because loadbearer's build doesn't use
 Arm's crypto instructions), an **Intel Core i7-1265U** (12th-gen Core
-U) added in 1.1.3, and an **Apple M4** (base part, 10-core CPU / 8-core
+U) added in 1.1.3, an **Apple M4** (base part, 10-core CPU / 8-core
 GPU) added in 1.1.4 as a CPU **and** GPU entry — a portable Arm/NEON run
-with the same `aes_gcm` / `sha256` caveat as the M3 Pro.
+with the same `aes_gcm` / `sha256` caveat as the M3 Pro — and an **Intel
+Core Ultra 7 366H** (Panther Lake, 16C/16T) added in 1.2.2 from a 1.2.0
+thorough run, CPU-only.
 
-The i7-1265U went in **CPU-only**. Its integrated GPU enumerates as
-"Intel Iris Xe Graphics" — the same string as the P-series part already
-in `gpu.toml` — but a 15 W U-series Iris Xe runs well under a 28 W
-P-series one at the same name. Averaging the two into one entry would
-leave both reading "below par", so the U-series GPU is held back until
-the table can tell the two apart. If your `run` shows a healthy CPU but a
-GPU 40–60% under a "typical Intel Iris Xe Graphics", a name collision
-like this — not your hardware — is the likely cause.
+Both the i7-1265U and the Core Ultra 7 366H went in **CPU-only** because
+of an integrated-GPU **name collision**:
+
+- The i7-1265U's iGPU enumerates as "Intel Iris Xe Graphics" — the same
+  string as the P-series part already in `gpu.toml` — but a 15 W U-series
+  Iris Xe runs well under a 28 W P-series one at the same name. Averaging
+  the two into one entry would leave both reading "below par". If your
+  `run` shows a healthy CPU but a GPU 40–60% under a "typical Intel Iris
+  Xe Graphics", a name collision like this — not your hardware — is the
+  likely cause.
+- The Core Ultra 7 366H's iGPU enumerates as the bare "Intel Graphics",
+  which every Core Ultra generation (Meteor / Arrow / Lunar / Panther
+  Lake) reuses for wildly different silicon. A single-sample entry keyed
+  on that name would mis-grade most of the Core Ultra fleet, so there is
+  no GPU entry for it either.
 
 To add a model, or add samples to an existing one:
 
