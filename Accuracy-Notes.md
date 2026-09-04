@@ -69,6 +69,17 @@ The `low` / `medium` confidence flags exist precisely to tell you when
 a result was jittery. A `low`-confidence component in the "Why" line
 means "don't lean on this number" — re-run under better conditions.
 
+Since **1.2.0** every run also samples CPU clock (and, on Linux, Intel
+RAPL package power) on a background thread and prints a one-line
+`Clocks 3.8→3.4 GHz (min 3.3) · steady` summary. If the late-run clock
+mean falls to 92% or less of the early-run mean the run is marked
+**thermally limited**, and the ["vs typical
+hardware"](Model-Reference) block then adds a note that a low delta may
+be the cooling, not the chip. This is a signal, not a grade input — the
+`telemetry` block in the JSON carries the raw figures. `--no-telemetry`
+turns the sampling off; macOS has no unprivileged clock/power source and
+reports `source: "unavailable"`.
+
 If a machine has a battery and is **discharging** during a run,
 `loadbearer` says so in the `BATTERY` block ("on battery power — clocks
 may be capped"). Take that as a prompt to plug in and re-run before
@@ -77,16 +88,27 @@ trusting the grade. See
 
 ## Queue depth
 
-The disk random-I/O subtests run at **queue depth 1** — one I/O
-outstanding at a time. This is a latency-bound measurement and produces
-smaller numbers than a QD32 tool (`fio`, CrystalDiskMark, ATTO), which
-measure how much parallel I/O the drive and its controller can absorb.
+The **scored** disk random-I/O subtests run at **queue depth 1** — one
+I/O outstanding at a time. This is a latency-bound measurement and
+produces smaller numbers than a QD32 tool (`fio`, CrystalDiskMark, ATTO),
+which measure how much parallel I/O the drive and its controller can
+absorb.
 
-QD1 was chosen because it's simple, single-threaded, portable, and
-still cleanly separates storage classes (NVMe ≫ SATA SSD ≫ HDD for
-random 4K). It is *not* the right tool if you specifically care about
-high-queue-depth throughput for a database or a busy server —
-benchmark that workload directly.
+QD1 was chosen for the grade because it's simple, single-threaded,
+portable, and still cleanly separates storage classes (NVMe ≫ SATA SSD ≫
+HDD for random 4K).
+
+Since **1.2.0** there are also two *informational* rows — `rand_read_qd`
+and `rand_write_qd` — that approximate a deep queue with several
+concurrent QD1 workers (`min(32, 4 × threads)`) hitting one shared file
+handle, and sum their IOPS. They are shown under the Disk component as
+"informational (not graded)", carried in the result JSON with
+`"scored": false`, and usable by `compare`, but they never touch a
+score: the baseline has no anchor for them, and a thread-pool
+approximation isn't a true async QD32. Use them to tell "this NVMe drive
+scales with queue depth" from "this one doesn't"; for a real
+high-queue-depth number for a database or busy server, benchmark that
+workload directly.
 
 ## Hybrid CPUs (P/E cores, big.LITTLE)
 
@@ -108,6 +130,13 @@ subtests are left alone; they're meant to spread across everything.
 One consequence: the single-core numbers reflect that one pinned core,
 which on a hybrid chip is a performance core — the machine's best, which
 is what you want for a "how fast is a core" figure.
+
+The informational `int_scale_2` … `int_scale_N` rows (**1.2.0**, the
+integer kernel run at each power-of-two thread count between the
+single- and all-core endpoints) make the P/E split visible from a normal
+run: aggregate throughput climbs steeply while the scheduler is filling
+performance cores, then flattens as it spills onto efficiency cores or
+SMT siblings.
 
 ## Security tooling (EDR)
 

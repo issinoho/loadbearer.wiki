@@ -70,6 +70,16 @@ on x86 but **not** on Arm (the build doesn't pull in the Arm crypto
 backends), so on Apple Silicon those two read low — a property of
 loadbearer, not the chip.
 
+**Thread-scaling curve (informational, 1.2.0).** For each power-of-two
+thread count strictly between 1 and the logical CPU count —
+`int_scale_2`, `int_scale_4`, `int_scale_8`, … — loadbearer also runs
+the integer kernel at that many threads and reports the aggregate
+Mops/s. With `int_single` (1) and `int_multi` (all) these are the
+endpoints and midpoints of a scaling curve: you can see where
+throughput stops climbing (SMT siblings adding little, an efficiency-core
+tier, or a turbo/thermal wall). Shown as "informational (not graded)",
+`"scored": false` in the JSON — there is no baseline anchor for them.
+
 ## Memory
 
 Five subtests; single-threaded except the all-core read.
@@ -102,10 +112,19 @@ The single-thread bandwidth subtests measure one core against DRAM; the
 all-core read measures aggregate bandwidth. A machine can be strong on
 one and weak on the other, which is why both are reported.
 
+**Cache-latency ladder (informational, 1.2.0).** `lat_l1`, `lat_l2`,
+`lat_l3` run the same Sattolo pointer chase over **fixed** working sets
+— 16 KiB, 256 KiB, 6 MiB — that most often land in L1, L2 and L3
+respectively (real cache sizes vary, hence the `~` in the labels and the
+informational status). `lat_loaded` runs the DRAM-sized chase while the
+other cores stream reads over their own out-of-cache buffers, i.e.
+latency under memory-controller contention, which tracks real-world feel
+better than the idle number. All four are `"scored": false`.
+
 ## Disk
 
-Four subtests, all at **queue depth 1** (one outstanding I/O at a
-time), single-threaded.
+The four **scored** subtests all run at **queue depth 1** (one
+outstanding I/O at a time), single-threaded.
 
 | Subtest | Unit | What it does |
 | --- | --- | --- |
@@ -148,6 +167,14 @@ box. See [Accuracy Notes](Accuracy-Notes#queue-depth).
 bandwidth and reports it as disk. loadbearer detects a `tmpfs`/`ramfs`
 target on Linux and records a note; on other platforms it can't, so
 that one's on you.
+
+**Deep-queue random I/O (informational, 1.2.0).** `rand_read_qd` and
+`rand_write_qd` run `min(32, 4 × threads)` worker threads, each doing
+its own QD1 random 4 KiB stream against the shared scratch handle
+(positional `pread`/`pwrite`, no shared cursor), and sum the IOPS. It's
+a thread-pool approximation of a deep queue, not true async QD32 — but
+it's enough to tell an NVMe drive that scales with outstanding I/O from
+one that doesn't. `"scored": false`; a note records the worker count.
 
 ## Network
 
@@ -243,6 +270,31 @@ JSON, and used by `compare` — but it never moves the letter.
 These are relative microbenchmarks: a fused-multiply-add loop and a
 streaming read, not a shader workload, an ML kernel, or a game. They
 rank GPUs; they don't predict frame times.
+
+## Clock & power telemetry
+
+New in **1.2.0**. For the length of the benchmark pass a background
+thread samples, every 250 ms:
+
+- **CPU clock** — the mean reported frequency across logical CPUs, via
+  `sysinfo` (all platforms).
+- **Package power** — Intel RAPL (`/sys/class/powercap/intel-rapl:0`)
+  energy deltas, Linux only, where the counter is readable.
+
+The result file gains an optional `telemetry` block: start / end / min /
+max / mean MHz, mean package watts where available, sample count, and a
+`thermal_limited` flag — set when the mean of the last quarter of the
+clock samples is 92% or less of the mean of the first quarter, with at
+least 8 samples. A plain / TUI run prints a one-line
+`Clocks 3.8→3.4 GHz (min 3.3) · steady` (or `· thermally limited`)
+summary; a thermally limited run also annotates the "vs typical
+hardware" block.
+
+It's **metadata, never a grade input** — it only tells you whether to
+trust the burst numbers. `--no-telemetry` disables the sampling
+entirely. macOS exposes neither clock nor power without elevated
+privileges, so there `telemetry.source` is `"unavailable"` and the
+fields are zeroed.
 
 ## Battery
 

@@ -57,6 +57,16 @@ standard choice for combining benchmark ratios: it treats "2× on one
 metric, 0.5× on another" as a wash, which the arithmetic mean does not,
 and it can't be gamed by one enormous subtest.
 
+Only **scored** subtests go into this mean. Since 1.2.0 a component can
+also carry *informational* subtests — deep-queue disk IOPS, the memory
+cache-latency ladder, the CPU thread-scaling points — which are shown
+under the component as "informational (not graded)" and appear in the
+result JSON with `"scored": false`. They have no baseline entry, so no
+ratio and no score; they exist because the reference baseline hasn't
+been calibrated for them yet, and a future recalibration could promote
+any of them. `compare` shows them per-metric but leaves them out of its
+rollup.
+
 ### 4. Overall score
 
 ```

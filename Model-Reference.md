@@ -66,6 +66,13 @@ reference is measured at thorough … treat the gap as approximate)`, and
 the JSON `model_ref` entry carries a `run_preset` field (omitted when it
 was `thorough`). For a number you can lean on, run `--duration thorough`.
 
+**Thermally limited runs (1.2.0).** Every run samples CPU clocks (see
+[Benchmark Methodology](Benchmark-Methodology#clock--power-telemetry)).
+If the clocks fell away over the run, the "vs typical hardware" block
+adds a note that a low delta may be the cooling, not the chip — re-run
+`--duration thorough` on mains before concluding a chip is
+under-performing for its model.
+
 ## Matching
 
 The machine's CPU/GPU model string is normalised — `(R)`/`(TM)` dropped,
