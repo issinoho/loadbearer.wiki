@@ -58,10 +58,15 @@ sudo add-apt-repository -y ppa:issinoho/loadbearer
 sudo apt install -y loadbearer
 ```
 
-Built for 22.04 (jammy), 24.04 (noble) and 26.04 (resolute), amd64.
-Upgrades then arrive with the estate's normal patching rather than needing
-a fresh deploy — which is the main reason to prefer it over copying a
-binary around.
+Built for 22.04 (jammy), 24.04 (noble) and 26.04 (resolute), on amd64 and
+arm64. Upgrades then arrive with the estate's normal patching rather than
+needing a fresh deploy — which is the main reason to prefer it over copying
+a binary around.
+
+On arm64 the CPU `aes_gcm` and `sha256` subtests read low: the build
+doesn't use Arm crypto instructions, and the result file says so. It
+matters for a mixed estate — those two subtests won't rank an Arm machine
+fairly against an x86 one, though the rest of the run will.
 
 On Debian, or a series the PPA doesn't cover, each release attaches a
 standalone `loadbearer_<version>-1_amd64.deb`; ship that to the host and
