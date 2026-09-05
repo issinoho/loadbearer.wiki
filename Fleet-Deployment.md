@@ -1,14 +1,15 @@
 # Fleet Deployment
 
-Running `loadbearer` unattended across a managed Windows estate — with
-PDQ Deploy / PDQ Inventory, Intune, ConfigMgr, or a GPO startup script —
-and collecting the result files centrally. The guidance is written for
-PDQ but the shape is the same everywhere.
+Running `loadbearer` unattended across a managed estate and collecting
+the result files centrally. The worked example is a Windows fleet — PDQ
+Deploy / PDQ Inventory, Intune, ConfigMgr, or a GPO startup script — but
+the shape is the same everywhere; [Linux estates](#linux-estates) below
+covers the packaged route.
 
-`loadbearer` is a good fit for this: one self-contained `.exe`, no
-installer, no runtime, no registry writes, no persistence, no service,
-and it never launches a child process or makes a network call (unless
-you explicitly pass `--net-target`).
+`loadbearer` is a good fit for this: one self-contained binary, no
+runtime, no registry writes, no persistence, no service, and it never
+launches a child process or makes a network call (unless you explicitly
+pass `--net-target`).
 
 ## The deploy step
 
@@ -41,6 +42,46 @@ scratch file behind.
 The workload seed is fixed by default, so every machine runs the exact
 same benchmark and the results are directly comparable. Don't pass
 `--seed` unless you have a reason to.
+
+## Linux estates
+
+Everything below this section — exit codes, the scratch file, what a run
+touches, what not to put in a package — applies unchanged. Only the
+delivery step differs, and on Linux it is a package rather than a copied
+binary.
+
+On Ubuntu, add the PPA and install through whatever configuration
+management you already run (Ansible, Salt, Puppet, a cloud-init snippet):
+
+```
+sudo add-apt-repository -y ppa:issinoho/loadbearer
+sudo apt install -y loadbearer
+```
+
+Built for 22.04 (jammy), 24.04 (noble) and 26.04 (resolute), amd64.
+Upgrades then arrive with the estate's normal patching rather than needing
+a fresh deploy — which is the main reason to prefer it over copying a
+binary around.
+
+On Debian, or a series the PPA doesn't cover, each release attaches a
+standalone `loadbearer_<version>-1_amd64.deb`; ship that to the host and
+`apt install ./loadbearer_<version>-1_amd64.deb`. Either way the package
+depends only on the C runtime, so there is nothing else to pull in, and it
+installs the man page and bash/zsh/fish completions alongside
+`/usr/bin/loadbearer`.
+
+The run step is the same command with Unix paths:
+
+```
+loadbearer run --no-gpu --plain --duration short \
+  --target-dir /var/tmp/loadbearer \
+  --output "/var/tmp/loadbearer/$(hostname).json"
+```
+
+The signing and reputation section below is Windows-specific and has no
+Linux equivalent to worry about; the integrity story on Linux is the
+release's build-provenance attestation and `SHA256SUMS`, plus apt's own
+signature checking on the PPA.
 
 ## Exit codes
 
