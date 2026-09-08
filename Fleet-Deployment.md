@@ -226,8 +226,14 @@ failed used to exit `1` and now exits `0`**, because the run itself
 succeeded. If you scripted against that, read `notes` instead:
 
 ```
-jq -r 'select(.notes) | [.machine.hostname, (.notes | join("; "))] | @tsv' fleet/*.json
+jq -r 'select((.notes // []) | length > 0)
+       | [.machine.hostname, (.notes | join("; "))] | @tsv' fleet/*.json
 ```
+
+`select(.notes)` on its own isn't enough: an empty array is truthy in
+jq, so it would also match runs that had nothing to report. loadbearer
+omits the field rather than writing `[]`, but a file that's been through
+other tooling might not.
 
 Treat a result carrying `notes` as complete but *partial* rather than
 as clean data — it's still comparable for the components that ran.
@@ -328,9 +334,11 @@ jq -r '[.machine.hostname, .overall.score, .overall.grade] | @tsv' fleet/*.json
 jq -r '[.machine.identity.serial // .machine.identity.machine_id // .machine.hostname,
         .timestamp, .overall.score, .overall.grade] | @tsv' fleet/*.json
 
-# group by a tag — median score per site, department, deployment ring
-jq -s -r 'group_by(.tags.site)[]
-          | [.[0].tags.site, length, ([.[].overall.score] | add / length)] | @tsv' fleet/*.json
+# group by a tag — machine count and mean score per site, department, ring.
+# Machines missing the tag group under "(untagged)" rather than a blank key.
+jq -s -r 'group_by(.tags.site // "(untagged)")[]
+          | [(.[0].tags.site // "(untagged)"), length,
+             ([.[].overall.score] | add / length | round)] | @tsv' fleet/*.json
 
 # machines that graded below par, for a refresh conversation
 jq -r 'select(.overall.score < 700)
