@@ -25,7 +25,12 @@ in the repo.
   (`/1` → `/2`) and is a major release. **Adding** an optional field does not —
   consumers must ignore unknown fields. `loadbearer info --json` is the
   `machine` block of `loadbearer.result/1`.
-- **Exit codes.** `0` on success, non-zero on any failure.
+- **Exit codes.** `0` on success, non-zero on any failure. *Which* non-zero
+  code appears isn't covered, with one exception that is: `run --fail-under
+  GRADE` exits **`3`** when the machine graded below `GRADE`, keeping "this
+  machine is slow" distinct from `1`, "this run broke". `--fail-under` is
+  opt-in — without it a low grade is a successful run and exits `0`. `2` is
+  clap's usage-error code and isn't used for anything else.
 
 ## Not covered — may change in any release
 

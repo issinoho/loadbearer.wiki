@@ -27,10 +27,33 @@ ignored. A full example ships as
 | `runs` | integer | `--runs` | preset default (3 / 5 / 9) |
 | `seed` | integer | `--seed` | a fixed built-in seed |
 | `only` | array of strings | `--only` | all benchmarks |
+| `tags` | table of string → string | `--tag k=v` | none |
 
 Output-mode flags (`--plain`, `--json`, `--output`) are command-line
 only — they're about how *this* invocation reports, not a standing
-preference.
+preference. So is `--fail-under`: it decides the exit code of one
+invocation.
+
+`tags` is the one key where a switch doesn't simply replace the file
+value. `--tag` overrides the config **per key**, leaving the others
+alone, so a file pushed across an estate can hold the constants while
+the command line adds what varies:
+
+```toml
+[tags]
+site = "glasgow"
+ring = "pilot"
+```
+
+```
+# site stays "glasgow", ring becomes "broad", batch is added
+loadbearer run --config loadbearer.toml --tag ring=broad --tag batch=7
+```
+
+Keys take letters, digits, `_`, `-` and `.`. Tags are metadata only —
+they never affect a measurement or a grade — and are carried into the
+result file's `tags` field for a collector to group by. See
+[Fleet Deployment](Fleet-Deployment#identifying-machines).
 
 ## Examples
 

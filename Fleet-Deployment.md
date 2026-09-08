@@ -18,7 +18,8 @@ Install step → **Run Command**:
 ```
 loadbearer.exe run --no-gpu --plain --duration short ^
   --target-dir "%ProgramData%\loadbearer" ^
-  --output "%ProgramData%\loadbearer\%COMPUTERNAME%.json"
+  --output "%ProgramData%\loadbearer\%COMPUTERNAME%.json" ^
+  --tag site=glasgow --tag ring=pilot
 ```
 
 Then a **Pull File** step for `%ProgramData%\loadbearer\%COMPUTERNAME%.json`
@@ -29,24 +30,93 @@ work, but a slow or busy machine, plus the disk benchmark's scratch-file
 fill, can take longer, and a step that times out mid-run leaves a
 scratch file behind.
 
+> **`%ProgramData%` is `cmd.exe` syntax.** In a PDQ **Run Command** step
+> (which is `cmd`) it expands as written. If you paste the same line into
+> **PowerShell** — or a PowerShell-based Intune script — `%ProgramData%`
+> is *not* variable syntax there and gets passed through literally, so
+> the run fails on a path named `%ProgramData%\loadbearer`. Use
+> `$env:ProgramData` and `$env:COMPUTERNAME` in PowerShell.
+
 ### Why each flag
 
 | Flag | Why |
 | --- | --- |
 | `--no-gpu` | Skips the GPU component **and** the OpenCL probe. Without it, every run (and `loadbearer info`) `dlopen`s `OpenCL.dll` and enumerates devices; a stale ICD loader left behind by an uninstalled GPU driver can stall that. GPU is not in the grade anyway. |
 | `--plain` | Forces the plain-text report. It's implied when there's no console (PDQ runs as SYSTEM with redirected output), but pass it so a run through PsExec-with-console doesn't try to open the TUI. Use `--json` instead if you want to parse stdout directly. |
-| `--target-dir "%ProgramData%\loadbearer"` | **Always set this.** The default is the working directory, which under PDQ is a temp path you didn't choose — so the 1 GiB disk-benchmark scratch file lands somewhere arbitrary, and it measures *that* volume. Point it at the volume you want the disk numbers for (usually `C:`). |
+| `--target-dir "%ProgramData%\loadbearer"` | **Always set this.** The default is the working directory, which under PDQ is a temp path you didn't choose — so the 1 GiB disk-benchmark scratch file lands somewhere arbitrary, and it measures *that* volume. Point it at the volume you want the disk numbers for (usually `C:`). Since **1.2.4** the directory is created if it doesn't exist, so a first sweep needs no `mkdir` step; on 1.2.3 and earlier it had to exist already or the run failed with "the system cannot find the path specified". |
 | `--duration short` | ~40 s total. `normal` is ~2½ min, `thorough` ~10 min — too long for a fleet sweep. |
-| `--output ...\%COMPUTERNAME%.json` | Writes the full versioned result (`loadbearer.result/1`) — machine inventory, every raw metric, the scored grade — for the Pull File step. Distinct filename per host. |
+| `--output ...\%COMPUTERNAME%.json` | Writes the full versioned result (`loadbearer.result/1`) — machine inventory, every raw metric, the scored grade — for the Pull File step. Distinct filename per host. The parent directory is created if needed, same as `--target-dir`. |
+| `--tag k=v` | **1.3.0+**, repeatable. Stamps the result with context loadbearer can't discover for itself — see [Identifying machines](#identifying-machines). |
 
 The workload seed is fixed by default, so every machine runs the exact
 same benchmark and the results are directly comparable. Don't pass
 `--seed` unless you have a reason to.
 
+## Identifying machines
+
+**1.3.0+.** A sweep is only useful if you can say which machine each
+result came from, and say it again next quarter. Two pieces do that.
+
+**`machine.identity`**, collected automatically, carries four
+identifiers because they fail in different ways:
+
+| Field | Source | Survives a reimage? | Caveat |
+| --- | --- | --- | --- |
+| `smbios_uuid` | SMBIOS type 1 | Yes | Absent on some VMs |
+| `serial` | SMBIOS type 1 | Yes | What asset / warranty / lease records key on |
+| `asset_tag` | SMBIOS type 3 | Yes | Only if whoever provisioned the machine set one |
+| `machine_id` | Windows `MachineGuid` / Linux `/etc/machine-id` | **No** | Always readable; cloned by a careless VM template |
+
+Prefer `serial` or `smbios_uuid` as the primary key and keep
+`machine_id` as a fallback. `hostname` is not a key: it's renameable,
+occasionally unset, and reissued between machines.
+
+OEM placeholder strings (`To Be Filled By O.E.M.`, `Default string`,
+repeated-character filler) are rejected rather than recorded — left in,
+every unconfigured machine of a model collapses into one fleet identity.
+Fields are absent where firmware doesn't report them, and on Linux the
+UUID and serial are root-only, so an unprivileged run gets fewer of
+them. On Windows this reads the registry and the SMBIOS table directly:
+no WMI, no `wmic` (removed from current Windows), no child process, and
+it works in the SYSTEM/Session 0 context a deploy runs in.
+
+**`--tag k=v`** supplies what the firmware can't: site, department,
+deployment ring, cost centre. Your deployment tool already knows all of
+it from collection membership or the OU, and a tag carries it into the
+result so a collector can group by it later, without loadbearer needing
+to query AD or PDQ.
+
+Repeat the flag per label. Keys take letters, digits, `_`, `-` and `.`;
+values are free text. Tags are **metadata only** — they never touch a
+measurement or a grade — and they survive re-grading with
+`loadbearer score`.
+
+For constants across the whole estate, put them in a config file pushed
+alongside the binary instead, and keep the command line for what varies:
+
+```toml
+# loadbearer.toml
+[tags]
+site = "glasgow"
+ring = "pilot"
+```
+
+```
+loadbearer.exe run --config "%ProgramData%\loadbearer\loadbearer.toml" ^
+  --tag batch=2026-09 ...
+```
+
+`--tag` overrides the config **per key** rather than replacing the set,
+so the command line can add or amend one label without restating the
+rest. A malformed tag is rejected before the benchmark starts, so a
+typo costs a step failure rather than 40 s of wasted work.
+
 ## Linux estates
 
 Everything below this section — exit codes, the scratch file, what a run
-touches, what not to put in a package — applies unchanged. Only the
+touches, what not to put in a package — applies unchanged, as does
+[Identifying machines](#identifying-machines) above, with the one caveat
+noted there that the DMI serial and UUID are root-only. Only the
 delivery step differs, and on Linux it is a package rather than a copied
 binary.
 
@@ -80,8 +150,13 @@ The run step is the same command with Unix paths:
 ```
 loadbearer run --no-gpu --plain --duration short \
   --target-dir /var/tmp/loadbearer \
-  --output "/var/tmp/loadbearer/$(hostname).json"
+  --output "/var/tmp/loadbearer/$(hostname).json" \
+  --tag site=glasgow --tag ring=pilot
 ```
+
+Run it as root if you want the DMI serial and UUID in the result —
+unprivileged runs still get `machine_id`, and everything else about the
+run is identical.
 
 The signing and reputation section below is Windows-specific and has no
 Linux equivalent to worry about; the integrity story on Linux is the
@@ -95,6 +170,67 @@ signature checking on the PPA.
 the step failed on non-zero, so a failed sweep on a subset of machines
 is visible without parsing output. A panic (very unlikely in the graded
 CPU / memory / disk path) aborts the process — PDQ still sees a failure.
+
+| Code | Means |
+| --- | --- |
+| `0` | Ran and produced a result. Optional extras may have been skipped — check `notes`. |
+| `1` | Couldn't produce a result. |
+| `2` | Bad command line (clap's usage error — a typo in a flag). |
+| `3` | **1.3.0+**, only with `--fail-under`: ran fine, graded below your floor. |
+
+Only the 0-vs-non-zero split is a stability promise; `3` is the one
+particular code that's also covered. See
+[Stability](Stability).
+
+### Flagging slow machines without breaking the sweep
+
+`--fail-under GRADE` (1.3.0+) exits `3` when the overall grade lands
+below `GRADE`:
+
+```
+loadbearer.exe run --no-gpu --plain --duration short ^
+  --target-dir "%ProgramData%\loadbearer" ^
+  --output "%ProgramData%\loadbearer\%COMPUTERNAME%.json" ^
+  --fail-under C
+```
+
+PDQ marks that step **failed**, which is the point — the machines
+needing attention surface in the deployment report without anyone
+parsing JSON, and you can build a collection from them. It stays
+distinct from `1`, so "this machine is slow" never looks like "this run
+broke".
+
+It's opt-in for that reason. Without it a low grade is still a
+successful run and still exits `0`; don't add it to a sweep whose
+purpose is data collection, or a third of your estate will show up as
+deployment failures.
+
+A run that grades nothing — `--only network`, say, which reports 0/F by
+construction — is not judged at all and says so on stderr, rather than
+reporting a threshold breach that didn't happen.
+
+### Partial runs
+
+**Changed in 1.3.0.** A failure in a component that doesn't feed the
+grade (`network`, `gpu`) or in the `--net-target` link probe no longer
+ends the run. It's recorded in the result file's `notes` and skipped.
+
+This matters on a locked-down estate: endpoint protection that refuses
+the loopback socket the `network` component needs used to throw away an
+otherwise complete CPU, memory and disk assessment. A *graded*
+component failing still fails the run, and every component being
+skipped is still a failure.
+
+The exit code changed with it — **a run whose `--net-target` probe
+failed used to exit `1` and now exits `0`**, because the run itself
+succeeded. If you scripted against that, read `notes` instead:
+
+```
+jq -r 'select(.notes) | [.machine.hostname, (.notes | join("; "))] | @tsv' fleet/*.json
+```
+
+Treat a result carrying `notes` as complete but *partial* rather than
+as clean data — it's still comparable for the components that ran.
 
 ## The scratch file
 
@@ -157,25 +293,57 @@ gate execution.
 | Command | Why not |
 | --- | --- |
 | `loadbearer net-server` | Binds `0.0.0.0:47913` and **listens forever** — it's the server half of the manual link test, not a fleet task. |
-| `loadbearer run --net-target HOST:PORT` | Makes an outbound connection to another host. Fine for a deliberate two-machine link test, wrong for a broadcast deploy. |
+| `loadbearer run --net-target HOST:PORT` | Makes an outbound connection to another host. Fine for a deliberate two-machine link test, wrong for a broadcast deploy — and pointing an estate's worth of machines at one `net-server` measures the contention between them, not any of their links. (From 1.3.0 a probe that can't connect no longer fails the run, so this is a data-quality and traffic argument rather than a reliability one.) |
 | `loadbearer soak` / `run --soak` | Pins every core for 60–120 s. Useful on a single laptop you're assessing; a fleet-wide thermal event is not. |
 
 ## Collecting the results
 
-Once the `.json` files are in a share, treat them as a corpus:
+Once the `.json` files are in a share, treat them as a corpus.
+
+> **Wildcards need a shell that expands them.** `loadbearer` takes file
+> paths, not patterns, and doesn't expand `*` itself — nor does `jq`. In
+> `bash` / WSL / Git Bash the shell does it for you and the commands
+> below work as written. In **PowerShell or `cmd` they don't**:
+> `loadbearer compare fleet/*.json` fails with "The filename, directory
+> name, or volume label syntax is incorrect". In PowerShell, expand the
+> list yourself:
+>
+> ```powershell
+> loadbearer compare (Get-ChildItem fleet/*.json | ForEach-Object FullName)
+> ```
+>
+> Fleet-wide analysis is an admin-workstation job rather than a deploy
+> step, so pick whichever shell you're comfortable in — just don't hand
+> a bare pattern to either tool.
 
 ```
 # rank a fleet, or diff a refresh candidate against the incumbents
-loadbearer compare fleet\*.json
+loadbearer compare fleet/*.json
 
 # just the headline per machine
-jq -r '[.machine.hostname, .overall.score, .overall.grade] | @tsv' fleet\*.json
+jq -r '[.machine.hostname, .overall.score, .overall.grade] | @tsv' fleet/*.json
+
+# keyed on the serial rather than the hostname, so a renamed or reimaged
+# machine still lines up with its own history (1.3.0+)
+jq -r '[.machine.identity.serial // .machine.identity.machine_id // .machine.hostname,
+        .timestamp, .overall.score, .overall.grade] | @tsv' fleet/*.json
+
+# group by a tag — median score per site, department, deployment ring
+jq -s -r 'group_by(.tags.site)[]
+          | [.[0].tags.site, length, ([.[].overall.score] | add / length)] | @tsv' fleet/*.json
+
+# machines that graded below par, for a refresh conversation
+jq -r 'select(.overall.score < 700)
+       | [.machine.identity.serial, .machine.cpu_model, .overall.grade] | @tsv' fleet/*.json
 
 # build a house baseline from the machines you consider "par", then
 # re-grade everything against it without re-running anything
-loadbearer baseline fleet\dell-7420-*.json --name our-standard > our-standard.toml
-for f in fleet\*.json; do loadbearer score "$f" --baseline our-standard.toml --json; done
+loadbearer baseline fleet/dell-7420-*.json --name our-standard > our-standard.toml
+for f in fleet/*.json; do loadbearer score "$f" --baseline our-standard.toml --json; done
 ```
+
+`score` preserves `tags`, `notes` and the machine inventory, so a
+re-graded corpus keeps everything you group and filter by.
 
 The result files keep the full raw metrics, so they can be re-scored
 against a new baseline or curve at any time (see
@@ -217,7 +385,20 @@ entirely if your policy forbids the extra file. See
 - **Persistence:** none. It runs and exits.
 - **Reads:** machine inventory only — CPU, RAM, disks, GPU, and (on a
   laptop) the battery's charge / health / cycle count via the OS power
-  interface. All of it lands in the `--output` JSON's `machine` block.
+  interface. From 1.3.0 also the machine's firmware identity: on Windows
+  the read-only `MachineGuid` registry value under
+  `HKLM\SOFTWARE\Microsoft\Cryptography` and the SMBIOS table via
+  `GetSystemFirmwareTable`; on Linux `/etc/machine-id` and
+  `/sys/class/dmi/id/`. No WMI, no `wmic`, no child process. All of it
+  lands in the `--output` JSON's `machine` block.
   A machine running **on battery** during the sweep is flagged in the
   report — its clocks may be power-capped, so prefer scheduling the run
   when the fleet is docked.
+- **Identifying data:** the result file therefore contains the machine's
+  serial number and firmware UUID. That's the point — it's what makes a
+  sweep correlatable — but it also makes the file a machine fingerprint
+  tied to a specific physical unit, and through an asset record
+  potentially to a person. Handle the share accordingly, and see
+  [PRIVACY.md](https://github.com/issinoho/loadbearer/blob/main/PRIVACY.md).
+  There's no flag to suppress it selectively; strip `machine.identity`
+  if you need a result file without it.
