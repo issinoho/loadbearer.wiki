@@ -70,6 +70,17 @@ Consequences:
   anchors at ~356 MiB/s — a machine *with* the extension scores several
   times that on the subtest (the component geomean dampens it).
 - No AMD, no ARM, no desktop/workstation-class hardware.
+- **`aes_gcm` is knowingly stale.** It was measured with `aes` 0.8,
+  whose x86 backend used AES-NI one block per instruction. From `aes`
+  0.9 the backend also takes the VAES paths, two or more blocks per
+  instruction, roughly doubling the figure on a VAES-capable CPU (Intel
+  Ice Lake / AMD Zen 3 and later) — 1664 → 3380 MiB/s measured on the
+  i7-1370P in this very sample. Only that machine and the N95 have
+  VAES, so the other five are unchanged and the geomean can't simply be
+  scaled: fixing it properly means re-running all seven with the
+  current build. Until then a modern machine scores high on this one
+  subtest. Details in
+  [Accuracy Notes](Accuracy-Notes#aes_gcm-also-depends-on-the-crypto-library-version).
 
 So:
 

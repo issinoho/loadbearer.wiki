@@ -31,6 +31,33 @@ result file records `config.build_isa` (`sse2` / `avx2` / `avx512` /
 `neon`), so you can, and the "vs typical hardware" block flags an
 AVX-or-wider build itself.
 
+### `aes_gcm` also depends on the crypto library version
+
+`build_isa` doesn't capture this one, because it isn't a compile flag:
+the RustCrypto backend picks its AES path at *runtime*, and which paths
+it knows about depends on the version of the `aes` crate linked in.
+
+Up to `aes` 0.8 the x86 backend used **AES-NI**, one block per
+instruction. From `aes` 0.9 it also takes the **VAES** paths, two or
+more blocks per instruction, which roughly **doubles** measured
+AES-256-GCM throughput on a CPU that has VAES — Intel Ice Lake / AMD
+Zen 3 and later. Measured on an i7-1370P (Raptor Lake): 1664 → 3380
+MiB/s, +103%, with the rest of the run unchanged.
+
+Two consequences:
+
+- Comparing an `aes_gcm` figure from a build with `aes` 0.8 against one
+  from `aes` 0.9 tells you about the libraries, not the machines. Same
+  rule as build flags: compare like with like.
+- The embedded `reference-v1` anchor for `aes_gcm` was calibrated
+  pre-VAES, so a VAES-capable machine scores high on that subtest
+  against a stale reference. Only two of the seven baseline machines
+  have VAES, so correcting it means re-running all seven rather than
+  scaling the number — see [The Baseline](The-Baseline#it-is-a-small-sample).
+
+Older CPUs are unaffected: with no VAES the backend falls back to
+AES-NI and the figure is unchanged.
+
 ## Filesystem choice for the disk benchmark
 
 - **Point `--target-dir` at the actual disk you care about.** The
