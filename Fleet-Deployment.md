@@ -111,6 +111,71 @@ so the command line can add or amend one label without restating the
 rest. A malformed tag is rejected before the benchmark starts, so a
 typo costs a step failure rather than 40 s of wasted work.
 
+## When not to run
+
+**1.5.0+.** A graded run pins every core for minutes. On a schedule across
+an estate that lands on people mid-meeting, on laptops running off a
+half-empty battery where the clocks are capped and the numbers are
+worthless, and on machines a deployment tool already measured an hour ago.
+Four gates let the package say when *not* to bother:
+
+| Flag | Skips when |
+| --- | --- |
+| `--not-on-battery` | The machine is discharging. No battery at all (desktop, server, most VMs) counts as mains and runs. |
+| `--if-idle` | Global CPU load is at or above 20 %, sampled just before starting. |
+| `--skip-if-newer-than AGE` | `--output` already exists and is newer than `AGE` (`30s`, `15m`, `12h`, `7d`). |
+| `--jitter SECS` | Never skips — waits a random 0–`SECS` first. |
+
+```
+loadbearer.exe run --no-gpu --plain --duration short ^
+  --target-dir "%ProgramData%\loadbearer" ^
+  --output "%ProgramData%\loadbearer\%COMPUTERNAME%.json" ^
+  --not-on-battery --if-idle --skip-if-newer-than 7d --jitter 600
+```
+
+**A gate declining to run exits 0.** That is deliberate: deciding not to
+benchmark right now is the tool doing exactly as it was told, so the PDQ
+step succeeds and the deployment report stays quiet. The alternative —
+every docked-at-lunchtime laptop showing as a failed deployment — is how
+you end up with someone turning the gates off. The reason goes to stderr
+and to the diagnostic log, so it's there when you look.
+
+The trade-off is that a skipped machine writes **no result file**, so it
+simply doesn't appear in the corpus that sweep. On a laptop estate expect
+partial coverage per sweep and full coverage over a few; if you need to know
+*why* a machine is absent, that's what the log line is for.
+
+Three details worth knowing:
+
+- **The checks run in order of cost, before anything is spent.** Recency is
+  one `mtime` read, the battery state is already in the inventory path, the
+  idle check costs ~200 ms of CPU sampling, and the jitter sleep is last —
+  so a machine that's going to skip skips immediately rather than sleeping
+  ten minutes first and then deciding.
+- **An unreadable signal doesn't block.** If the platform won't say whether
+  it's on mains, the run proceeds and prints a note. Skipping an entire
+  estate because a power interface returned `unknown` would be worse than
+  running.
+- **Nothing new is persisted.** `--skip-if-newer-than` reads the mtime of
+  the `--output` file the previous run already wrote — there's no state file
+  and no registry key, so `loadbearer` still leaves nothing behind
+  (`PRIVACY.md`).
+
+`--jitter` is seeded per host, so machines pick different delays rather than
+all waiting the same amount — worth setting to a few minutes if the whole
+estate writes to one share. It is *not* seeded from `--seed`, which is fixed
+by design so every machine runs an identical benchmark.
+
+What the gates saw is recorded in the result's `gates` block (`on_ac`,
+`cpu_load_pct`, `jitter_secs`), which is worth filtering on centrally: a run
+taken on mains on a quiet machine is more comparable than one that wasn't.
+
+```
+# only machines measured on mains
+jq -r 'select(.gates.on_ac == true)
+       | [.machine.identity.serial, .overall.score] | @tsv' fleet/*.json
+```
+
 ## Linux estates
 
 Everything below this section — exit codes, the scratch file, what a run
@@ -173,7 +238,7 @@ CPU / memory / disk path) aborts the process — PDQ still sees a failure.
 
 | Code | Means |
 | --- | --- |
-| `0` | Ran and produced a result. Optional extras may have been skipped — check `notes`. |
+| `0` | Ran and produced a result (optional extras may have been skipped — check `notes`), **or** a gate declined to run and produced none. See [When not to run](#when-not-to-run). |
 | `1` | Couldn't produce a result. |
 | `2` | Bad command line (clap's usage error — a typo in a flag). |
 | `3` | **1.3.0+**, only with `--fail-under`: ran fine, graded below your floor. |
