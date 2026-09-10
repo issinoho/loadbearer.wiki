@@ -55,6 +55,91 @@ The workload seed is fixed by default, so every machine runs the exact
 same benchmark and the results are directly comparable. Don't pass
 `--seed` unless you have a reason to.
 
+## Intune, and anything else with no "pull file" step
+
+> **Untested.** The rest of this page describes flows that have been run;
+> this section is derived from what `loadbearer` does and doesn't do,
+> rather than from a sweep across a real tenant. The constraints are
+> solid — they follow from the tool's own behaviour — but the portal
+> mechanics around them have not been exercised. Corrections welcome.
+
+**`loadbearer` cannot deliver its own output.** It spawns no process and
+makes no network call — see [What a run touches](#what-a-run-touches) —
+so it writes a file locally and stops. Something else always moves that
+file to where the analysis reads it.
+
+PDQ has a step for exactly that, which is why the worked example above is
+two steps and a share. **Intune has no equivalent**: a platform script or
+a Win32 app runs *on the device* and nothing collects a file back from it
+afterwards. So under Intune the script has to do the delivery itself —
+the run and the copy are one script, not two steps.
+
+```powershell
+$dir  = Join-Path $env:ProgramData 'loadbearer'
+$out  = Join-Path $dir "$env:COMPUTERNAME.json"
+$dest = '\\fileserver\loadbearer'
+
+& "$dir\loadbearer.exe" run --no-gpu --plain --duration short `
+  --target-dir $dir --output $out `
+  --not-on-battery --if-idle --skip-if-newer-than 7d --jitter 600 `
+  --tag site=glasgow --tag ring=pilot
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# A gate declining to run also exits 0 and writes nothing, so the copy has
+# to tolerate the file being absent or missing this sweep looks like a
+# failure. See "When not to run".
+if (Test-Path $out) {
+  $stamp  = Get-Date -Format 'yyyy-MM-ddTHHmmZ'
+  $folder = Join-Path $dest $env:COMPUTERNAME
+  New-Item -ItemType Directory -Force $folder | Out-Null
+  Copy-Item $out (Join-Path $folder "$stamp.json")
+}
+```
+
+Four things that follow from the tool rather than from Intune:
+
+- **`$env:ProgramData`, not `%ProgramData%`.** The note under
+  [Why each flag](#why-each-flag) applies with force here: a
+  PowerShell-based script does not expand `cmd.exe` syntax, and you get a
+  directory named `%ProgramData%`.
+- **`--output` stays a fixed local path, and the timestamp goes on the
+  copy.** `--skip-if-newer-than` reads that file's mtime and nothing else,
+  so timestamping the local name stops the gate ever firing and
+  re-benchmarks the estate every sweep. See
+  [Keep every run](#keep-every-run-not-just-the-latest) — the reasoning is
+  the same whatever moves the file.
+- **A skipped machine writes no file, and still exits 0.** Guard the copy
+  on the file existing, or every docked-at-lunchtime laptop reports a
+  failed script for doing what it was told.
+- **Don't try to return the document as script output.** A result is about
+  40 KB; the channel that hands script output back to Intune is far
+  smaller than that, and truncated JSON is worse than none.
+
+**The destination is the part to get right, and it depends on the run
+context.** A script running as SYSTEM reaches a UNC share as the
+**machine account**, not as any user — so the share's permissions have to
+grant the devices (a device group, or `Domain Computers`), and a share
+ACL that works when you test it interactively will silently fail under
+SYSTEM. This is the same trap `loadbearer-fleet` documents for its own
+service account, for the same reason.
+
+Two cases where a file server is the wrong answer entirely:
+
+- **Entra-joined devices with no line of sight to a domain file server.**
+  There is nothing to write to. Blob storage with a scoped write-only SAS,
+  or a SharePoint library, is the shape to reach for — the analysis only
+  needs the documents to arrive in one folder it can read, and it
+  identifies machines from what is *inside* each file, so the transport is
+  yours to choose.
+- **Machines that are off-network when they run.** Nothing here queues or
+  retries. If the copy fails the run is simply lost until the next sweep,
+  which is fine at a monthly cadence and not fine if you were relying on
+  one particular sweep.
+
+Whatever moves the file, the receiving end is unchanged:
+[loadbearer-fleet](https://github.com/issinoho/loadbearer-fleet) reads a
+folder, and filenames carry no meaning to it.
+
 ## Identifying machines
 
 **1.3.0+.** A sweep is only useful if you can say which machine each
@@ -398,8 +483,10 @@ So name the **central** copy per run rather than per machine:
 \\fileserver\loadbearer\PC-01\2026-09-10T1147Z.json
 ```
 
-In PDQ that's the Pull File destination; under Intune or a script it's
-wherever the copy lands. Use a sortable form —
+In PDQ that's the Pull File destination. Under Intune there is no such
+step and the script does the copy itself — see
+[Intune, and anything else with no "pull file" step](#intune-and-anything-else-with-no-pull-file-step).
+Use a sortable form —
 `Get-Date -Format yyyy-MM-ddTHHmmZ` — rather than `%date%`, which is
 locale-dependent and on a UK machine contains slashes.
 
