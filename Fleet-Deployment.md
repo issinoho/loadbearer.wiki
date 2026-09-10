@@ -23,7 +23,10 @@ loadbearer.exe run --no-gpu --plain --duration short ^
 ```
 
 Then a **Pull File** step for `%ProgramData%\loadbearer\%COMPUTERNAME%.json`
-into a share, and a cleanup step (below).
+into a share, and a cleanup step (below). **Put a timestamp in the name of
+the copy in the share** — the local name has to stay fixed, the central one
+does not, and only one of them can be a history. See
+[Keep every run, not just the latest](#keep-every-run-not-just-the-latest).
 
 Set the step **timeout to at least 300 s** — a `short` run is ~40 s of
 work, but a slow or busy machine, plus the disk benchmark's scratch-file
@@ -159,7 +162,10 @@ Three details worth knowing:
 - **Nothing new is persisted.** `--skip-if-newer-than` reads the mtime of
   the `--output` file the previous run already wrote — there's no state file
   and no registry key, so `loadbearer` still leaves nothing behind
-  (`PRIVACY.md`).
+  (`PRIVACY.md`). It is also why `--output` has to keep the same name on
+  every run, and therefore why the history is built where the results are
+  gathered rather than where they are written: see
+  [Keep every run, not just the latest](#keep-every-run-not-just-the-latest).
 
 `--jitter` is seeded per host, so machines pick different delays rather than
 all waiting the same amount — worth setting to a few minutes if the whole
@@ -178,8 +184,9 @@ jq -r 'select(.gates.on_ac == true)
 
 ## Linux estates
 
-Everything below this section — exit codes, the scratch file, what a run
-touches, what not to put in a package — applies unchanged, as does
+Everything below this section — exit codes, the scratch file, collecting
+the results, what a run touches, what not to put in a package — applies
+unchanged, as does
 [Identifying machines](#identifying-machines) above, with the one caveat
 noted there that the DMI serial and UUID are root-only. Only the
 delivery step differs, and on Linux it is a package rather than a copied
@@ -370,6 +377,51 @@ gate execution.
 ## Collecting the results
 
 Once the `.json` files are in a share, treat them as a corpus.
+
+### Keep every run, not just the latest
+
+**`--output` is a single slot, deliberately.** `--skip-if-newer-than` reads
+the mtime of that one file and nothing else — there is no state file and no
+registry key, which is what lets `loadbearer` leave nothing behind. So the
+local path has to be identical on every run for the gate to work at all.
+Timestamp it and the file never pre-exists, the gate never fires, and every
+sweep re-benchmarks every machine. Nothing errors; the flag just quietly
+stops doing anything.
+
+Which means each machine keeps only its most recent result — and if the copy
+in the share is also `PC-01.json`, so does the share. A run then survives
+only if something read it before the next sweep replaced it.
+
+So name the **central** copy per run rather than per machine:
+
+```
+\\fileserver\loadbearer\PC-01\2026-09-10T1147Z.json
+```
+
+In PDQ that's the Pull File destination; under Intune or a script it's
+wherever the copy lands. Use a sortable form —
+`Get-Date -Format yyyy-MM-ddTHHmmZ` — rather than `%date%`, which is
+locale-dependent and on a UK machine contains slashes.
+
+Nothing downstream minds. `loadbearer compare` and `jq` take the paths you
+hand them, and
+[loadbearer-fleet](https://github.com/issinoho/loadbearer-fleet) identifies
+machines from what is *inside* each document and keys every run by its
+SHA-256 — so filenames are free, a folder per machine is fine, and the same
+run copied twice under two names is still one run rather than two.
+
+What this costs is files. A result is roughly 40 KB, so a thousand machines
+reporting weekly is about 52,000 files and 2 GB a year. Two things worth
+knowing before that becomes a surprise:
+
+- **A folder per machine** keeps it navigable and avoids one directory with
+  tens of thousands of entries in it.
+- **`loadbearer-fleet` re-reads and re-hashes every document on every
+  scan** — that is what makes indexing idempotent by content — so the
+  *total* file count, not the folder layout, sets what a scan costs. Its
+  `archive_dir` keeps the same history gzipped at about a fifth of the size,
+  and a run it has already indexed stays in the index after the file is
+  gone. So a retention policy on the share is safe once it has been read.
 
 > **Wildcards need a shell that expands them.** `loadbearer` takes file
 > paths, not patterns, and doesn't expand `*` itself — nor does `jq`. In
