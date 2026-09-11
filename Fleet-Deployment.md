@@ -136,6 +136,20 @@ Two cases where a file server is the wrong answer entirely:
   which is fine at a monthly cadence and not fine if you were relying on
   one particular sweep.
 
+**Or post it to the dashboard instead of moving a file.** From
+loadbearer-fleet **0.6.0**, a result can be sent to `POST /api/upload` with an
+*ingest token* — a bearer credential that may write and may not read, so one
+sitting in a deployment script cannot be used to enumerate the estate. The
+script does the POST where it would otherwise have done the copy, which suits
+exactly the two cases above: nothing to write to, and no line of sight to
+anything but https. The server writes it into its own collection folder, so
+the receiving end is the same as ever.
+
+`loadbearer` itself never sends one. It writes a file and stops — running the
+benchmark and being trusted to publish its results are different privileges,
+and keeping them apart is deliberate. See
+[Submitting a result](https://github.com/issinoho/loadbearer-fleet/wiki/HTTP-API#submitting-a-result).
+
 Whatever moves the file, the receiving end is unchanged:
 [loadbearer-fleet](https://github.com/issinoho/loadbearer-fleet) reads a
 folder, and filenames carry no meaning to it.
