@@ -40,6 +40,24 @@ scratch file behind.
 > the run fails on a path named `%ProgramData%\loadbearer`. Use
 > `$env:ProgramData` and `$env:COMPUTERNAME` in PowerShell.
 
+**Or install it with winget** (untested as a fleet flow). loadbearer is in
+the Windows Package Manager as `Issinoho.Loadbearer`, so an estate that
+already manages software that way can install and upgrade it like
+anything else, and the run step becomes plain `loadbearer run ...`:
+
+```
+winget install --id Issinoho.Loadbearer --exact --silent --accept-package-agreements --accept-source-agreements
+```
+
+winget carries the **signed** build: each version is submitted after the
+Authenticode re-sign, not on the tag, so it skips the briefly-unsigned
+window described under
+[Signing, SmartScreen and Smart App Control](#signing-smartscreen-and-smart-app-control).
+The catch is the deploy context: winget is a per-user App Installer
+package and isn't on the `PATH` of a SYSTEM-context step (PDQ, Intune,
+a GPO startup script), so copying the binary as above is still the
+simpler route there.
+
 ### Why each flag
 
 | Flag | Why |
