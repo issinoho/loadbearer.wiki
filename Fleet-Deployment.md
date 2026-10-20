@@ -327,9 +327,11 @@ doesn't use Arm crypto instructions, and the result file says so. It
 matters for a mixed estate — those two subtests won't rank an Arm machine
 fairly against an x86 one, though the rest of the run will.
 
-On Debian, or a series the PPA doesn't cover, each release attaches a
-standalone `loadbearer_<version>-1_amd64.deb`; ship that to the host and
-`apt install ./loadbearer_<version>-1_amd64.deb`. Either way the package
+On Debian 13 or later, or a series the PPA doesn't cover, each release
+attaches a standalone `loadbearer_<version>-1_amd64.deb`; ship that to the
+host and `apt install ./loadbearer_<version>-1_amd64.deb`. It needs glibc
+2.39, so `apt` refuses it on Ubuntu 22.04 (use the PPA) and Debian 12 (use
+the tarball, which runs on glibc 2.34 and up). Either way the package
 depends only on the C runtime, so there is nothing else to pull in, and it
 installs the man page and bash/zsh/fish completions alongside
 `/usr/bin/loadbearer`.
