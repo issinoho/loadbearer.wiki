@@ -324,6 +324,68 @@ moves a letter. A machine with **no battery** (desktop, server, most VMs)
 shows none of the above; nothing is skipped or errored, the section is
 simply absent.
 
+## Drive health
+
+**1.6.0+.** Also an inventory read, not a benchmark: the counters each drive
+keeps about itself, in the result JSON's `machine.drives` and the **Drive
+health** section of `loadbearer info`.
+
+| Source | What it reads | Fields |
+| --- | --- | --- |
+| **NVMe** | The SMART / Health Information log page (02h) | Power-on hours, power cycles, unsafe shutdowns, percentage of rated endurance used, available spare, data written, media errors, critical-warning flags |
+| **SATA** | The ATA **Device Statistics** log (04h): General Statistics and Solid State Statistics | Power-on hours, power cycles, data written, percentage of rated endurance used (SSDs) |
+
+SATA deliberately doesn't use SMART attribute 9, the usual source of
+"power-on hours": its unit is whatever the vendor chose — hours, minutes,
+half-minutes. The statistics log is defined in hours. A drive that predates the
+log (ACS-2, around 2011) reports nothing rather than a guess.
+
+**Privileges.** On Windows the query is made with the drive opened for no
+access, and an NVMe drive answers an ordinary user (SATA is untried there). On Linux `/dev/nvmeN` and `/dev/sdX` are
+root-only by default, so an unprivileged run leaves `machine.drives` out;
+removable devices are skipped. Checked against `nvme smart-log` and
+`smartctl -l devstat` on Windows NVMe, Linux NVMe and Linux SATA; Windows SATA
+has not yet been tried on hardware.
+
+**Hours that measure working time.** Some SATA SSDs stop counting in their
+low-power idle states, so their hours record time spent working rather than
+time powered — one laptop's SanDisk reported 175 hours over 4,314 power cycles
+and 17 TB written. A drive averaging under fifteen minutes per power cycle is
+marked *likely undercounted*.
+
+Not graded, for the same reason battery health isn't: it describes a part, not
+the silicon under test.
+
+## Machine age
+
+**1.6.0+.** Nothing on a PC records when it was built, so `loadbearer` reasons
+from what does carry a date or a count, and the `AGE` block (an **Age**
+section in `info`) says how far each piece goes:
+
+- **The CPU's launch** — a floor. Every CPU generation has a launch date and a
+  machine can't predate its CPU, so *built Jan 2023 or later, at most 3.8 years
+  old*. Resolved to the generation from the model number, taking the earliest
+  launch in it (desktop or mobile), so the floor stays true at the cost of a
+  few months' precision. A CPU the table doesn't know — a Xeon, a Core 2 — gets
+  no estimate rather than a guess.
+- **The firmware date** — not a bound either way, since an update moves it
+  forward. Within a year of the CPU's launch it is probably what the machine
+  shipped with, and the block says the machine likely dates from about then;
+  further out, it says the date doesn't narrow anything.
+- **Use** — the first drive's power-on hours (see [Drive health](#drive-health))
+  and the battery's cycle count. These measure how hard the machine has been
+  used, not when it was made, and either part may have been replaced. Drive
+  hours longer than the CPU has existed are called out: the drive came from an
+  older machine, or its counter isn't reliable.
+
+The result JSON carries it as `machine.age`, machine-readable for a fleet
+collector: `cpu_launched` and `firmware_dated` as `YYYY-MM`, `max_age_months`,
+`firmware_after_launch_months`, `firmware_likely_original`,
+`drive_power_on_hours`, `drive_hours_undercounted` and `battery_cycles`, all as
+of `as_of` (the run's month). A result file from before 1.6.0 has it derived
+from its timestamp when shown. The launch table is data, not API — see
+[Stability](Stability#not-covered--may-change-in-any-release).
+
 ## Soak (sustained load)
 
 Every graded subtest is a burst — a few hundred milliseconds of timed

@@ -43,6 +43,11 @@ in the repo.
   and the `model_ref` "vs typical hardware" block it drives. Also calibration
   data: entries and values change as more machines are measured, and the block
   is never folded into a grade.
+- **The values in `machine.age`.** The fields are covered by the result schema
+  like any other, but what fills them comes from an embedded CPU launch-date
+  table that is data: entries are added and corrected in any release, and
+  `cpu_family` is descriptive text that may be reworded. Key on `cpu_launched`
+  and `max_age_months`, not the wording.
 - **Human-readable output** — the `--plain` layout, the TUI, the "why" wording.
 - **The [diagnostic log](Configuration#diagnostic-logging)** — location, line
   format, which events are logged.

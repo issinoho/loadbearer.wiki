@@ -231,6 +231,26 @@ so the command line can add or amend one label without restating the
 rest. A malformed tag is rejected before the benchmark starts, so a
 typo costs a step failure rather than 40 s of wasted work.
 
+## How old each machine is
+
+**1.6.0+.** Every result carries `machine.age`: the CPU generation's launch as
+a floor on the build date, the firmware date and whether it's probably as
+shipped, and the boot drive's power-on hours. Sorting an estate by it is the
+replacement list:
+
+```bash
+# oldest first: max age in months at the run, then the machine
+jq -r 'select(.machine.age.max_age_months)
+       | [.machine.age.max_age_months, .machine.identity.serial // .machine.hostname,
+          .machine.cpu_model] | @tsv' fleet/*.json | sort -rn
+```
+
+Drive hours need root on Linux, so add `sudo` (or run the deployment as root)
+if you want them there; on Windows an NVMe drive reads without elevation. See
+[Machine age](Benchmark-Methodology#machine-age) for what each field can and
+can't tell you — and [loadbearer-fleet](https://github.com/issinoho/loadbearer-fleet),
+which turns it into a sortable column.
+
 ## When not to run
 
 **1.5.0+.** A graded run pins every core for minutes. On a schedule across
