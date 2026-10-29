@@ -251,6 +251,25 @@ if you want them there; on Windows an NVMe drive reads without elevation. See
 can't tell you — and [loadbearer-fleet](https://github.com/issinoho/loadbearer-fleet),
 which turns it into a sortable column.
 
+## Which runs had full power
+
+**1.7.0+.** Every result carries `machine.power`: mains or battery, the plan,
+mode or profile in force, and `held_back`, what in them would slow a
+benchmark. A run on battery or with anything held back isn't comparable with
+the rest, and a machine whose *normal* setting holds it back is a policy
+finding in its own right:
+
+```bash
+# runs that weren't at full power, and why
+jq -r 'select(.machine.power.source == "battery" or (.machine.power.held_back // [] | length > 0))
+       | [.machine.identity.serial // .machine.hostname, .machine.power.source,
+          (.machine.power.held_back // [] | join(", "))] | @tsv' fleet/*.json
+```
+
+`--not-on-battery` keeps battery runs out to begin with; nothing gates on the
+other settings, since a machine set to Best power efficiency is usually set
+that way every day. See [Power settings](Benchmark-Methodology#power-settings).
+
 ## When not to run
 
 **1.5.0+.** A graded run pins every core for minutes. On a schedule across
@@ -659,7 +678,10 @@ entirely if your policy forbids the extra file. See
   lands in the `--output` JSON's `machine` block.
   A machine running **on battery** during the sweep is flagged in the
   report — its clocks may be power-capped, so prefer scheduling the run
-  when the fleet is docked.
+  when the fleet is docked. From 1.7.0 also the power plan and mode
+  (`PowerGetActiveScheme`, `PowerRead*ValueIndex`, and the power-mode
+  values under `HKLM\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes`)
+  or, on Linux, the platform profile and cpufreq settings under `/sys`.
 - **Identifying data:** the result file therefore contains the machine's
   serial number and firmware UUID. That's the point — it's what makes a
   sweep correlatable — but it also makes the file a machine fingerprint

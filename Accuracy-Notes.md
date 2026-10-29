@@ -107,11 +107,12 @@ be the cooling, not the chip. This is a signal, not a grade input — the
 turns the sampling off; macOS has no unprivileged clock/power source and
 reports `source: "unavailable"`.
 
-If a machine has a battery and is **discharging** during a run,
-`loadbearer` says so in the `BATTERY` block ("on battery power — clocks
-may be capped"). Take that as a prompt to plug in and re-run before
-trusting the grade. See
-[Benchmark Methodology](Benchmark-Methodology#battery).
+If a run was on battery, or had a power-saving setting in force — energy
+saver, Best power efficiency, a capped processor state, a low-power
+profile — the `POWER` block names it ("held back by …", **1.7.0+**; before
+that, an "on battery power" note in the `BATTERY` block). Take that as a
+prompt to plug in or change the setting and re-run before trusting the
+grade. See [Benchmark Methodology](Benchmark-Methodology#power-settings).
 
 ## Queue depth
 

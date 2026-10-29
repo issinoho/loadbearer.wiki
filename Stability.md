@@ -48,6 +48,10 @@ in the repo.
   table that is data: entries are added and corrected in any release, and
   `cpu_family` is descriptive text that may be reworded. Key on `cpu_launched`
   and `max_age_months`, not the wording.
+- **The wording in `machine.power.held_back`.** Descriptive text, reworded
+  as the rules for what counts as holding a run back are refined. Key on
+  whether the list is empty. (`plan` is display text in the OS's language;
+  key on `plan_guid`.)
 - **Human-readable output** — the `--plain` layout, the TUI, the "why" wording.
 - **The [diagnostic log](Configuration#diagnostic-logging)** — location, line
   format, which events are logged.

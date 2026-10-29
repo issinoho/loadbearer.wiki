@@ -311,11 +311,9 @@ battery IOCTL on Windows) once, at inventory time, and records:
 
 `loadbearer info` prints the full set. A `run` prints a `BATTERY` block
 with a one-line wear verdict (`as-new` / `healthy` / `worn` / `degraded`
-/ `failing`, banded on the health percentage), and — if the machine is
-**on battery power** — a note that a power profile may be capping clocks,
-so the graded numbers should be treated with suspicion (the same reason
-[Accuracy Notes](Accuracy-Notes#thermals-and-background-load) says to run
-on mains).
+/ `failing`, banded on the health percentage). Whether the run was **on
+battery power** is the [`POWER` block](#power-settings)'s business from
+1.7.0; before that the `BATTERY` block carried the note.
 
 **Not in any grade.** Battery wear is a property of a consumable part,
 not of the silicon under test — like `network` and `gpu`, it is measured,
@@ -385,6 +383,47 @@ collector: `cpu_launched` and `firmware_dated` as `YYYY-MM`, `max_age_months`,
 of `as_of` (the run's month). A result file from before 1.6.0 has it derived
 from its timestamp when shown. The launch table is data, not API — see
 [Stability](Stability#not-covered--may-change-in-any-release).
+
+## Power settings
+
+**1.7.0+.** An inventory read, not a benchmark: what the run was allowed to
+do. A laptop on battery or in a power-saving mode comes in slow for reasons
+that have nothing to do with its hardware, so a run records the settings in
+force — the `POWER` block, a **Power** section in `info`, and
+`machine.power` in the result JSON.
+
+| Platform | What it reads |
+| --- | --- |
+| **Windows** | Mains or battery and energy saver (`GetSystemPowerStatus`); the active power plan, by name and GUID; and for **plugged in** and **on battery** each, the Windows 11 power mode (Best power efficiency / Balanced / Best performance) beside the plan's minimum and maximum processor state and boost mode |
+| **Linux** | Mains or battery (`/sys/class/power_supply`); the ACPI platform profile, which power-profiles-daemon and tuned-ppd set; the first CPU's cpufreq governor and energy-performance preference; whether turbo is on |
+
+Windows keeps a separate value of every power setting for plugged in and on
+battery, so both columns are shown whichever the machine was on. Linux has
+no such split, so what's shown is the state in force now. The power mode
+exists only under the Balanced plan, and is applied on top of the plan
+without changing its figures — so a plan's "boost aggressive" can sit beside
+Best power efficiency, which reins it in, and the processor and boost figures
+are labelled as the plan's. No elevation needed on either.
+
+**Held back.** The block's note names anything in force that would slow a
+benchmark: battery power, energy saver, Best power efficiency, a maximum
+processor state below 100%, boost or turbo off, a low-power platform
+profile, or an energy preference of `power`. A `powersave` governor alongside
+a preference is the normal intel_pstate / amd-pstate setup — the preference
+does the work — so it only counts on a driver that has no preference.
+
+**What it can't see.** Vendor tools that apply their own limits — Dell
+Optimizer's thermal modes, Lenovo's Intelligent Cooling — don't appear in
+either OS's settings, so a machine can be held back without the block saying
+so. A low score with nothing held back is still worth a look at those.
+
+In the result JSON: `source` (`mains` / `battery`), `energy_saver`, `plan`
+(display text, in the OS's language), `plan_guid`, `plugged_in` /
+`on_battery` (each `power_mode`, `min_processor_pct`, `max_processor_pct`,
+`boost`), `platform_profile`, `governor`, `energy_preference`, `turbo`, and
+`held_back` — the settings that would hold a benchmark back, battery power
+aside, so a collector needn't repeat the rules. Its wording is descriptive;
+see [Stability](Stability#not-covered--may-change-in-any-release).
 
 ## Soak (sustained load)
 

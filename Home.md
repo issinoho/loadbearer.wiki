@@ -24,6 +24,7 @@ the wiki links back to it rather than repeating it.
 | See if a laptop throttles under a long load | `loadbearer soak`, or `loadbearer run --soak` | [Benchmark Methodology](Benchmark-Methodology#soak-sustained-load) |
 | Check a laptop's battery wear | `loadbearer info`, or any `loadbearer run` | [Benchmark Methodology](Benchmark-Methodology#battery) |
 | Find out how old a machine is, and how worn its drive | `loadbearer info` (as root on Linux, for the drive) | [Benchmark Methodology](Benchmark-Methodology#machine-age) |
+| See which power plan and mode a machine is set to, plugged in and on battery | `loadbearer info` | [Benchmark Methodology](Benchmark-Methodology#power-settings) |
 | Score for a specific workload, not "general" | `loadbearer run --profile dev-workstation` | [Scoring & Grades](Scoring-and-Grades#profiles) |
 | Re-grade an old result against a new baseline / profile / curve | `loadbearer score result.json --baseline our-fleet.toml` | [The Baseline](The-Baseline#re-scoring-without-re-running) |
 | Make results reproducible / scriptable | `--seed`, `--config`, `--plain`, `--json` | [Configuration](Configuration), [Accuracy Notes](Accuracy-Notes) |
@@ -57,6 +58,9 @@ the wiki links back to it rather than repeating it.
    An `AGE` block estimates how old the machine is from its CPU's launch,
    its firmware date and its drive's power-on hours — also
    [ungraded](Benchmark-Methodology#machine-age).
+   A `POWER` block records mains or battery and the plan, mode or profile
+   in force, and names anything that held the run back — also
+   [ungraded](Benchmark-Methodology#power-settings).
    When the CPU or GPU model is in the
    [model reference table](Model-Reference), a **vs typical hardware**
    block is added too — also ungraded.
@@ -65,7 +69,8 @@ the wiki links back to it rather than repeating it.
 
 - **[Benchmark Methodology](Benchmark-Methodology)** — exactly what the
   CPU, memory, disk and network kernels do, how they're timed, and why;
-  plus the GPU, battery, drive-health, machine-age and sustained-load reads.
+  plus the GPU, battery, drive-health, machine-age, power-settings and
+  sustained-load reads.
 - **[Scoring & Grades](Scoring-and-Grades)** — the ratio → curve →
   geometric-mean pipeline, the grade bands, confidence, and the four
   scoring profiles, all with worked numbers.

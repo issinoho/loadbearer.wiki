@@ -27,4 +27,4 @@
 
 **Not in the grade**
 
-- [network](Scoring-and-Grades#4-overall-score) &middot; [gpu](Benchmark-Methodology#gpu) &middot; [battery health](Benchmark-Methodology#battery) &middot; [drive health](Benchmark-Methodology#drive-health) &middot; [machine age](Benchmark-Methodology#machine-age) &middot; [`--net-target` link](Benchmark-Methodology#the-link-test) &middot; [`--soak`](Benchmark-Methodology#soak-sustained-load) &middot; [vs typical hardware](Model-Reference)
+- [network](Scoring-and-Grades#4-overall-score) &middot; [gpu](Benchmark-Methodology#gpu) &middot; [battery health](Benchmark-Methodology#battery) &middot; [drive health](Benchmark-Methodology#drive-health) &middot; [machine age](Benchmark-Methodology#machine-age) &middot; [power settings](Benchmark-Methodology#power-settings) &middot; [`--net-target` link](Benchmark-Methodology#the-link-test) &middot; [`--soak`](Benchmark-Methodology#soak-sustained-load) &middot; [vs typical hardware](Model-Reference)
