@@ -9,7 +9,7 @@ covers the packaged route.
 `loadbearer` is a good fit for this: one self-contained binary, no
 runtime, no registry writes, no persistence, no service, and it never
 launches a child process or makes a network call (unless you explicitly
-pass `--net-target`).
+pass `--net-target` or `--upload`).
 
 ## The deploy step
 
@@ -82,9 +82,10 @@ same benchmark and the results are directly comparable. Don't pass
 > solid — they follow from the tool's own behaviour — but the portal
 > mechanics around them have not been exercised. Corrections welcome.
 
-**`loadbearer` cannot deliver its own output.** It spawns no process and
-makes no network call — see [What a run touches](#what-a-run-touches) —
-so it writes a file locally and stops. Something else always moves that
+**By default `loadbearer` does not deliver its own output.** It spawns no
+process and makes no network call unless you pass `--upload` (see
+[What a run touches](#what-a-run-touches)), so it writes a file locally and
+stops. Something else always moves that
 file to where the analysis reads it.
 
 PDQ has a step for exactly that, which is why the worked example above is
@@ -168,7 +169,68 @@ Since **1.8.0** `loadbearer` can send it itself: `run --upload URL` (or
 `[upload] url` in the config file) posts the finished result, with the ingest
 token read from `--upload-token-file`, `[upload] token_file` or
 `LOADBEARER_UPLOAD_TOKEN`. Without `--upload` it writes a file and stops. See
+[Uploading from loadbearer](#uploading-from-loadbearer) below, and
 [Submitting a result](https://github.com/issinoho/loadbearer-fleet/wiki/HTTP-API#submitting-a-result).
+
+### Uploading from loadbearer
+
+**1.8.0+.** `run --upload URL` posts the finished result, as the same bytes
+`--output` holds, in one HTTPS `POST` to a loadbearer-fleet server's
+`/api/upload`:
+
+```
+loadbearer.exe run --duration short --plain ^
+  --output "%ProgramData%\loadbearer\result.json" ^
+  --upload https://fleet.example.com/api/upload ^
+  --upload-token-file "%ProgramData%\loadbearer\fleet-token"
+```
+
+The same can live in the config file
+([Configuration](Configuration#the-file)):
+
+```toml
+[upload]
+url = "https://fleet.example.com/api/upload"
+token_file = "C:/ProgramData/loadbearer/fleet-token"
+```
+
+- **Where the token comes from, in order:** `--upload-token-file`,
+  `[upload] token_file`, then the `LOADBEARER_UPLOAD_TOKEN` environment
+  variable. The first one set is used and the rest are ignored; a token file
+  that can't be read is an error, not a fall-through to the variable. The URL
+  is `--upload`, else `[upload] url`. The file should hold the token and
+  nothing else: surrounding whitespace is trimmed, and an empty file, or one
+  with whitespace inside, is refused.
+- **Keep the token off the command line and out of the URL,** where process
+  listings, deployment step history and logs keep it. Generate one with
+  `loadbearer-fleet token new` and make the file readable only by the account
+  loadbearer runs as. A URL with a user, password or query string is refused.
+- **Checked before the run starts.** A missing token, an unreadable token
+  file, a bad URL, or `--upload-token-file` without `--upload` fails in a
+  second, not after the benchmarks, even when a gate would have skipped the run.
+- **https, except to this machine.** Plain `http://` is accepted only for
+  `localhost` and loopback addresses. Certificates are checked against the
+  operating system's trust store, so a private CA must be trusted by the OS.
+  Behind a proxy, set `HTTPS_PROXY`.
+- **Redirects are not followed,** since that would send the token to the new
+  address. The error names where the server wanted to go; use that as
+  `--upload`.
+- **Retries and timeouts.** Each attempt has 30 seconds, connect to last
+  byte. There are up to three attempts: an unreachable server or an HTTP 5xx
+  is retried after 2 s and then 8 s, and HTTP 429 after its `Retry-After`
+  (5 s if it gave none) provided that is no more than two minutes. Anything
+  else, such as a refused token (401), a scoped token sent without its tag
+  (403), a wrong path (404, 405) or an oversize result (413), fails at once.
+- **A failure never loses the result.** The upload happens after `--output`
+  is written, so the file is still on disk, and the run exits **`4`**, which
+  wins over `3` (see [Exit codes](#exit-codes)). A result that reaches the
+  server by both routes is stored once. A run that itself failed exits `1`
+  and has nothing to upload.
+- **What is said.** On stderr, `uploading result to URL …` and then either
+  `result uploaded to URL (added)` (or `already indexed`) or `upload to URL failed: …` with
+  the reason. With `--json` only the failure is printed, so
+  stdout stays the document. The diagnostic log records the same, plus a
+  warning for each retry.
 
 ### A skipped run tells the server
 
@@ -478,8 +540,8 @@ CPU / memory / disk path) aborts the process — PDQ still sees a failure.
 | `3` | **1.3.0+**, only with `--fail-under`: ran fine, graded below your floor. |
 | `4` | **1.8.0+**, only with `--upload`: ran, but the result could not be delivered. It takes precedence over `3`. |
 
-Only the 0-vs-non-zero split is a stability promise; `3` is the one
-particular code that's also covered. See
+Only the 0-vs-non-zero split is a stability promise; `3` and `4` are the
+particular codes that are also covered. See
 [Stability](Stability).
 
 ### Flagging slow machines without breaking the sweep

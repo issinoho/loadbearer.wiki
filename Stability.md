@@ -27,11 +27,15 @@ in the repo.
   consumers must ignore unknown fields. `loadbearer info --json` is the
   `machine` block of `loadbearer.result/1`.
 - **Exit codes.** `0` on success, non-zero on any failure. *Which* non-zero
-  code appears isn't covered, with one exception that is: `run --fail-under
+  code appears isn't covered, with two exceptions that are: `run --fail-under
   GRADE` exits **`3`** when the machine graded below `GRADE`, keeping "this
-  machine is slow" distinct from `1`, "this run broke". `--fail-under` is
-  opt-in — without it a low grade is a successful run and exits `0`. `2` is
-  clap's usage-error code and isn't used for anything else.
+  machine is slow" distinct from `1`, "this run broke"; and `run --upload`
+  exits **`4`** when the run completed but the result could not be delivered,
+  which takes precedence over `3`. `--fail-under` is opt-in — without it a low
+  grade is a successful run and exits `0`. `2` is
+  clap's usage-error code and isn't used for anything else. A skipped run
+  still exits `0` whatever happens to its status record, so `4` means only
+  "a run completed but its result could not be delivered".
 
 ## Not covered — may change in any release
 

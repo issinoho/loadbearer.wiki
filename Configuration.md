@@ -29,7 +29,14 @@ ignored. A full example ships as
 | `only` | array of strings | `--only` | all benchmarks |
 | `tags` | table of string → string | `--tag k=v` | none |
 | `collect` | array of `"uptime"` \| `"elevation"` \| `"security"` | `--collect` | none |
+| `[upload] url` | string, https URL | `--upload` | none (no upload) |
+| `[upload] token_file` | path | `--upload-token-file` | none (then `LOADBEARER_UPLOAD_TOKEN`) |
 | `[upload] status` | boolean | `--no-status` | `true` |
+
+`[upload] url` and `token_file` set up `run --upload`. The switch wins over the
+file, and the file's `token_file` wins over `LOADBEARER_UPLOAD_TOKEN`. Make the
+token file readable only by the account loadbearer runs as. See
+[Uploading from loadbearer](Fleet-Deployment#uploading-from-loadbearer).
 
 `collect` names what to read beyond the default inventory (**1.9.0+**; see
 [Run block and opt-in categories](Benchmark-Methodology#run-block-and-opt-in-categories)).
