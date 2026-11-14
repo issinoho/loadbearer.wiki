@@ -392,7 +392,8 @@ jq -r 'select(any(.machine.memory.modules[]?; (.configured_speed_mts // .speed_m
 
 `--collect uptime,elevation,security` (or `collect = [...]` in the config file)
 adds `machine.boot`, `run.elevated` and `machine.security`, read only when
-named. A missing block means *not asked* if its name isn't in `run.collect`,
+named. **1.10.0+.** `soak` and `info` accept `--collect` and `--config FILE` as
+well, taking only `collect` from the file. A missing block means *not asked* if its name isn't in `run.collect`,
 and *asked but unreadable* if it is. Disk encryption is not read on Windows.
 Fields and the privacy reasoning:
 [Run block and opt-in categories](Benchmark-Methodology#run-block-and-opt-in-categories).

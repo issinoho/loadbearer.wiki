@@ -8,8 +8,9 @@ precedence:
    command line.
 3. **Built-in defaults** — used for anything neither of the above sets.
 
-Only `run` reads the config file. `compare`, `info`, `list` and
-`baseline` don't take one.
+`run` reads the whole config file. **1.10.0+.** `soak` and `info` take
+`--config FILE` too, but use only its `collect` list; the rest of the file is for
+`run`. `compare`, `list` and `baseline` don't take one.
 
 ## The file
 
@@ -41,7 +42,10 @@ token file readable only by the account loadbearer runs as. See
 `collect` names what to read beyond the default inventory (**1.9.0+**; see
 [Run block and opt-in categories](Benchmark-Methodology#run-block-and-opt-in-categories)).
 `--collect` on the command line **adds to** the file's list rather than
-replacing it. `status = false` under `[upload]` stops a skipped run telling
+replacing it. **1.10.0+.** `run`, `soak` and `info` all read `collect` this way,
+so one file can set what every command collects. `soak` and `info` still refuse a
+file they cannot read or that has an unknown key, before anything is collected,
+as `run` does. `status = false` under `[upload]` stops a skipped run telling
 the fleet server (see [Fleet Deployment](Fleet-Deployment#a-skipped-run-tells-the-server));
 like `--no-status` it can only turn that off, never back on.
 

@@ -453,8 +453,10 @@ asset tag, manufacturer or part number is read.
 
 **`--collect` (opt-in).** Three things that describe one machine or its user,
 so they are read only when named: `run --collect uptime,elevation,security`
-(comma-separated or repeated), also accepted by `info`, or `collect = [...]` in
-the config file. The command line adds to the file's list.
+(comma-separated or repeated), also accepted by `info` and, from **1.10.0**,
+`soak`, or `collect = [...]` in the config file. The command line adds to the
+file's list. **1.10.0+.** `soak` and `info` take `--config FILE` too, and read
+only `collect` from it.
 
 | Category | Adds | Contents |
 | --- | --- | --- |
@@ -477,6 +479,12 @@ only the root filesystem is looked at, and only for dm-crypt:
 encryption, fscrypt, eCryptfs and self-encrypting drives are not looked for.
 `info --json` prints the `machine` block, which has no place for `elevated`, so
 with `--json` that one is not read.
+
+**1.10.0+. In a soak document.** `soak --collect` puts `machine.boot` and
+`machine.security` in the soak document's `machine` block, and adds an optional
+`run` block holding only `collect` and `elevated` — a soak has no run ID or
+timing. With nothing asked there is no `run` block and the document is as it
+was; the schema stays `loadbearer.soak/1`.
 
 ## Soak (sustained load)
 
@@ -534,3 +542,9 @@ steady-window CV above a few percent, points to an aggressive PL1 or a
 cooling solution that's marginal for an all-core load. Run it on mains
 power, not battery, and don't compare a soak taken with the vents
 blocked to one taken on a stand.
+
+**1.10.0+.** `loadbearer soak` also takes `--collect uptime,elevation,security`
+and `--config FILE`, as `run` does; see
+[Run block and opt-in categories](#run-block-and-opt-in-categories). `soak` uses
+only the file's `collect` list, and `run --soak` is unchanged: it has the
+run's own `run` block.
