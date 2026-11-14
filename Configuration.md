@@ -28,6 +28,19 @@ ignored. A full example ships as
 | `seed` | integer | `--seed` | a fixed built-in seed |
 | `only` | array of strings | `--only` | all benchmarks |
 | `tags` | table of string → string | `--tag k=v` | none |
+| `collect` | array of `"uptime"` \| `"elevation"` \| `"security"` | `--collect` | none |
+| `[upload] status` | boolean | `--no-status` | `true` |
+
+`collect` names what to read beyond the default inventory (**1.9.0+**; see
+[Run block and opt-in categories](Benchmark-Methodology#run-block-and-opt-in-categories)).
+`--collect` on the command line **adds to** the file's list rather than
+replacing it. `status = false` under `[upload]` stops a skipped run telling
+the fleet server (see [Fleet Deployment](Fleet-Deployment#a-skipped-run-tells-the-server));
+like `--no-status` it can only turn that off, never back on.
+
+**Upgrade before pushing either key.** Unknown keys are rejected, and
+1.8.1 and earlier don't know `collect` or `[upload] status`, so a machine
+still on one of them refuses to run at all when handed a file that sets them.
 
 Output-mode flags (`--plain`, `--json`, `--output`) are command-line
 only — they're about how *this* invocation reports, not a standing

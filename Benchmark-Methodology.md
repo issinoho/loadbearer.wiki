@@ -425,6 +425,59 @@ In the result JSON: `source` (`mains` / `battery`), `energy_saver`, `plan`
 aside, so a collector needn't repeat the rules. Its wording is descriptive;
 see [Stability](Stability#not-covered--may-change-in-any-release).
 
+## Run block and opt-in categories
+
+**1.9.0+.** Inventory reads, not benchmarks, and none touches a measurement
+or a grade; every field is optional, so the schema stays `loadbearer.result/1`.
+
+**`run`.** A block on every result: `id`, a random ID generated fresh for each
+run and derived from nothing (not the machine, the time or the results, so it
+names one run and never the machine); `started_at`, when the benchmarks began;
+and `duration_secs`. The clock starts after the unattended-run gates, so a
+`--jitter` wait is not in it. The results summary ends with "took 7m 52s".
+
+**`machine.os_detail`.** The OS release in pieces a collector can filter on:
+`build` (Windows build with its update revision, e.g. `26100.2314`), `version`
+(Windows display version such as `24H2`, or the os-release `VERSION_ID`),
+`edition` (Windows edition such as `Enterprise`, or os-release `VARIANT_ID`)
+and `distro` (os-release `ID`, Linux). `machine.os` and `machine.kernel` are
+unchanged. `info` shows it on a **Release** row.
+
+**`machine.memory`.** `slots`, `populated` and one entry per populated slot in
+`modules`: `size_bytes`, `type` (`DDR5`, `LPDDR5`...), `form_factor`,
+`speed_mts` (rated) and `configured_speed_mts` (what it is running at, below
+the rated speed when the platform holds it back). `info` shows it on a
+**Modules** row. Read from the SMBIOS table: on Windows with no elevation, on
+Linux only as root (otherwise the block is absent). No module serial number,
+asset tag, manufacturer or part number is read.
+
+**`--collect` (opt-in).** Three things that describe one machine or its user,
+so they are read only when named: `run --collect uptime,elevation,security`
+(comma-separated or repeated), also accepted by `info`, or `collect = [...]` in
+the config file. The command line adds to the file's list.
+
+| Category | Adds | Contents |
+| --- | --- | --- |
+| `uptime` | `machine.boot` | `booted_at` (RFC 3339, UTC), `uptime_secs` |
+| `elevation` | `run.elevated` | whether the run had administrator / root rights |
+| `security` | `machine.security` | `firmware_mode` (`uefi` / `bios`), `secure_boot`, `tpm` (`present`, `version`), `disk_encryption` (`system_volume`, `method`) |
+
+`run.collect` records what was asked for, which gives three states: **not
+asked** (the name is not in `run.collect` and the block is missing), **asked
+but unreadable** (the name is there and the block or field is missing; nothing
+is guessed) and **read**. Nothing in a category is read, attempted or logged
+unless it is named.
+
+**Disk encryption is not read on Windows**, so there is no `disk_encryption`
+there: every documented way to read BitLocker's state needs administrator
+rights, WMI, COM or a child process, none of which loadbearer uses. On Linux
+only the root filesystem is looked at, and only for dm-crypt:
+`system_volume` is `encrypted` (with `method`, e.g. `luks2`) or
+`none_detected`, which means exactly "no dm-crypt under `/`". ZFS native
+encryption, fscrypt, eCryptfs and self-encrypting drives are not looked for.
+`info --json` prints the `machine` block, which has no place for `elevated`, so
+with `--json` that one is not read.
+
 ## Soak (sustained load)
 
 Every graded subtest is a burst — a few hundred milliseconds of timed

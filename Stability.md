@@ -20,6 +20,7 @@ in the repo.
   | `loadbearer.soak/1` | `loadbearer soak --output` / `--json` |
   | `loadbearer.compare/1` | `loadbearer compare --json` |
   | `loadbearer.mem/1` | `loadbearer mem --json` |
+  | `loadbearer.run-status/1` | the record a skipped `loadbearer run` posts to its `--upload` server (1.9.0+); sent, never written to a file |
 
   Removing, renaming or retyping a field bumps the number after the slash
   (`/1` → `/2`) and is a major release. **Adding** an optional field does not —

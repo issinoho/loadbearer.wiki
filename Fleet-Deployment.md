@@ -68,6 +68,7 @@ simpler route there.
 | `--duration short` | ~40 s total. `normal` is ~2½ min, `thorough` ~10 min — too long for a fleet sweep. |
 | `--output ...\%COMPUTERNAME%.json` | Writes the full versioned result (`loadbearer.result/1`) — machine inventory, every raw metric, the scored grade — for the Pull File step. Distinct filename per host. The parent directory is created if needed, same as `--target-dir`. |
 | `--tag k=v` | **1.3.0+**, repeatable. Stamps the result with context loadbearer can't discover for itself — see [Identifying machines](#identifying-machines). |
+| `--collect LIST` | **1.9.0+**, optional. Also reads uptime, elevation and security posture (`uptime,elevation,security`), which are off by default because they describe one machine or its user — see [What 1.9.0 adds to a result](#what-190-adds-to-a-result). |
 
 The workload seed is fixed by default, so every machine runs the exact
 same benchmark and the results are directly comparable. Don't pass
@@ -163,10 +164,52 @@ exactly the two cases above: nothing to write to, and no line of sight to
 anything but https. The server writes it into its own collection folder, so
 the receiving end is the same as ever.
 
-`loadbearer` itself never sends one. It writes a file and stops — running the
-benchmark and being trusted to publish its results are different privileges,
-and keeping them apart is deliberate. See
+Since **1.8.0** `loadbearer` can send it itself: `run --upload URL` (or
+`[upload] url` in the config file) posts the finished result, with the ingest
+token read from `--upload-token-file`, `[upload] token_file` or
+`LOADBEARER_UPLOAD_TOKEN`. Without `--upload` it writes a file and stops. See
 [Submitting a result](https://github.com/issinoho/loadbearer-fleet/wiki/HTTP-API#submitting-a-result).
+
+### A skipped run tells the server
+
+**1.9.0+.** A laptop skipped every night for being on battery looks the same
+as one whose collector has died: both just go stale. So when
+`--not-on-battery` or `--if-idle` stops a run **and `--upload` is configured**,
+loadbearer posts a small run status record (`loadbearer.run-status/1`) to the
+same URL with the same token:
+
+```json
+{
+  "schema": "loadbearer.run-status/1",
+  "tool_version": "1.9.0",
+  "timestamp": "2026-11-13T22:40:12Z",
+  "status": "skipped",
+  "reason": "on_battery",
+  "detail": "on battery power, and --not-on-battery was given (…)",
+  "hostname": "lab-pc-014",
+  "identity": { "machine_id": "…", "smbios_uuid": "…", "serial": "…" },
+  "tags": { "site": "glasgow" }
+}
+```
+
+`reason` is `on_battery` or `busy`. `hostname`, `identity` and `tags` are what a
+result carries for the machine; there is no other inventory and nothing from
+`--collect`. Details that matter to a rollout:
+
+- **Only with `--upload`, and never for `--skip-if-newer-than`.** Without an
+  upload target a skipped run still reads, writes and sends nothing; a recent
+  result already says everything for the recency gate.
+- **A skip still exits 0** whatever happens to the report: one attempt, a
+  ten-second limit, no retry, and one warning line on stderr and in the log if
+  it can't be delivered. Exit `4` keeps meaning only that a completed run's
+  result was not delivered.
+- **`--no-status`, or `status = false` under `[upload]`,** turns it off. Neither
+  can turn it back on. The record is not written to `--output` or stdout.
+- **Upgrade the server first.** It needs loadbearer-fleet **0.12.0** or later;
+  an older server answers HTTP 400, which costs one warning line per skip and
+  nothing else. Upgrade loadbearer itself before pushing a config file that
+  sets `[upload] status` or `collect` (see
+  [Configuration](Configuration#the-file)).
 
 Whatever moves the file, the receiving end is unchanged:
 [loadbearer-fleet](https://github.com/issinoho/loadbearer-fleet) reads a
@@ -270,6 +313,28 @@ jq -r 'select(.machine.power.source == "battery" or (.machine.power.held_back //
 other settings, since a machine set to Best power efficiency is usually set
 that way every day. See [Power settings](Benchmark-Methodology#power-settings).
 
+## What 1.9.0 adds to a result
+
+**1.9.0+.** Every result gains a `run` block (`id`, `started_at`,
+`duration_secs`): a random ID per run, so a collector can name one run without
+hashing the document, and how long the benchmarks held the machine. The
+`machine` block gains `os_detail` (build, edition, version) and `memory`
+(slots, modules, rated and running speeds), as fields to filter on: which
+machines are behind on updates, which run memory below its rated speed.
+
+```bash
+# memory running below its rated speed
+jq -r 'select(any(.machine.memory.modules[]?; (.configured_speed_mts // .speed_mts) < .speed_mts))
+       | [.machine.hostname, .machine.os_detail.build] | @tsv' fleet/*.json
+```
+
+`--collect uptime,elevation,security` (or `collect = [...]` in the config file)
+adds `machine.boot`, `run.elevated` and `machine.security`, read only when
+named. A missing block means *not asked* if its name isn't in `run.collect`,
+and *asked but unreadable* if it is. Disk encryption is not read on Windows.
+Fields and the privacy reasoning:
+[Run block and opt-in categories](Benchmark-Methodology#run-block-and-opt-in-categories).
+
 ## When not to run
 
 **1.5.0+.** A graded run pins every core for minutes. On a schedule across
@@ -302,7 +367,9 @@ and to the diagnostic log, so it's there when you look.
 The trade-off is that a skipped machine writes **no result file**, so it
 simply doesn't appear in the corpus that sweep. On a laptop estate expect
 partial coverage per sweep and full coverage over a few; if you need to know
-*why* a machine is absent, that's what the log line is for.
+*why* a machine is absent, that's what the log line is for. From 1.9.0 the
+fleet server can be told too: see
+[A skipped run tells the server](#a-skipped-run-tells-the-server).
 
 Three details worth knowing:
 
@@ -310,7 +377,9 @@ Three details worth knowing:
   one `mtime` read, the battery state is already in the inventory path, the
   idle check costs ~200 ms of CPU sampling, and the jitter sleep is last —
   so a machine that's going to skip skips immediately rather than sleeping
-  ten minutes first and then deciding.
+  ten minutes first and then deciding. The exception (1.9.0+) is a skip that
+  is about to be reported to an `--upload` server: it waits out the jitter
+  first, so a fleet skipped at once doesn't report at once.
 - **An unreadable signal doesn't block.** If the platform won't say whether
   it's on mains, the run proceeds and prints a note. Skipping an entire
   estate because a power interface returned `unknown` would be worse than
@@ -403,10 +472,11 @@ CPU / memory / disk path) aborts the process — PDQ still sees a failure.
 
 | Code | Means |
 | --- | --- |
-| `0` | Ran and produced a result (optional extras may have been skipped — check `notes`), **or** a gate declined to run and produced none. See [When not to run](#when-not-to-run). |
+| `0` | Ran and produced a result (optional extras may have been skipped — check `notes`), **or** a gate declined to run and produced none (even if telling the fleet server about it failed). See [When not to run](#when-not-to-run). |
 | `1` | Couldn't produce a result. |
 | `2` | Bad command line (clap's usage error — a typo in a flag). |
 | `3` | **1.3.0+**, only with `--fail-under`: ran fine, graded below your floor. |
+| `4` | **1.8.0+**, only with `--upload`: ran, but the result could not be delivered. It takes precedence over `3`. |
 
 Only the 0-vs-non-zero split is a stability promise; `3` is the one
 particular code that's also covered. See
@@ -662,8 +732,9 @@ entirely if your policy forbids the extra file. See
   `--target-dir`, plus a diagnostic log (default `%LOCALAPPDATA%`,
   `--log-file` to place it, `--no-log` to suppress it). Nothing else on
   disk, nothing in the registry.
-- **Network:** none. The `network` component is loopback (`127.0.0.1`)
-  only.
+- **Network:** none unless you pass `--upload` (from 1.8.0), which posts the
+  result — and, from 1.9.0, a status record when a run is skipped — to the
+  server you name. The `network` component is loopback (`127.0.0.1`) only.
 - **Privilege:** none required. Runs fine as a standard user or as
   SYSTEM.
 - **Processes:** none spawned.
@@ -682,6 +753,13 @@ entirely if your policy forbids the extra file. See
   (`PowerGetActiveScheme`, `PowerRead*ValueIndex`, and the power-mode
   values under `HKLM\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes`)
   or, on Linux, the platform profile and cpufreq settings under `/sys`.
+  From 1.9.0 also the OS build and edition (four read-only values under
+  `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`, or `/etc/os-release`)
+  and the memory layout (Memory Device entries of the same SMBIOS table; on
+  Linux `/sys/firmware/dmi/tables/DMI`, root-only). No module serial number or
+  part number. Only with `--collect`: uptime, whether the run is elevated, and
+  firmware mode, Secure Boot, TPM and (Linux) dm-crypt state, all by ordinary
+  reads, never otherwise.
 - **Identifying data:** the result file therefore contains the machine's
   serial number and firmware UUID. That's the point — it's what makes a
   sweep correlatable — but it also makes the file a machine fingerprint
