@@ -211,7 +211,11 @@ token_file = "C:/ProgramData/loadbearer/fleet-token"
 - **https, except to this machine.** Plain `http://` is accepted only for
   `localhost` and loopback addresses. Certificates are checked against the
   operating system's trust store, so a private CA must be trusted by the OS.
-  Behind a proxy, set `HTTPS_PROXY`.
+  Behind a proxy, set `HTTPS_PROXY`. The proxy is read from the environment
+  only, not from the Windows or desktop proxy settings: `ALL_PROXY` if set,
+  else `HTTPS_PROXY`, else `HTTP_PROXY` (lower-case names too), and `NO_PROXY`
+  lists hosts to reach directly. It must be an HTTP proxy; SOCKS is not
+  supported.
 - **Redirects are not followed,** since that would send the token to the new
   address. The error names where the server wanted to go; use that as
   `--upload`.
