@@ -462,7 +462,7 @@ only `collect` from it.
 | --- | --- | --- |
 | `uptime` | `machine.boot` | `booted_at` (RFC 3339, UTC), `uptime_secs` |
 | `elevation` | `run.elevated` | whether the run had administrator / root rights |
-| `security` | `machine.security` | `firmware_mode` (`uefi` / `bios`), `secure_boot`, `tpm` (`present`, `version`), `disk_encryption` (`system_volume`, `method`) |
+| `security` | `machine.security` | `firmware_mode` (`uefi` / `bios`), `secure_boot`, `tpm` (`present`, `version`), `disk_encryption` (`system_volume`, `method`; **1.11.0+** also `cipher`, `protection`) |
 
 `run.collect` records what was asked for, which gives three states: **not
 asked** (the name is not in `run.collect` and the block is missing), **asked
@@ -470,9 +470,21 @@ but unreadable** (the name is there and the block or field is missing; nothing
 is guessed) and **read**. Nothing in a category is read, attempted or logged
 unless it is named.
 
-**Disk encryption is not read on Windows**, so there is no `disk_encryption`
-there: every documented way to read BitLocker's state needs administrator
-rights, WMI, COM or a child process, none of which loadbearer uses. On Linux
+**1.11.0+. One exception to "no WMI, no COM".** loadbearer uses neither anywhere
+else, and never starts a child process. But every documented way to read
+BitLocker's state needs administrator rights, WMI or a child process, so on an
+**elevated Windows run** made with `--collect security` it asks WMI's
+`Win32_EncryptableVolume` for four properties (`DriveLetter`, `ConversionStatus`,
+`ProtectionStatus`, `EncryptionMethod`) of the system volume only: no volume ID,
+key protector or recovery information, and no other volume. It runs on a thread
+of its own and gives up after ten seconds. Unelevated, or if WMI gives no
+answer, there is no `disk_encryption` on Windows, as before, and nothing is
+guessed. On Windows `system_volume` is `encrypted` (method `bitlocker`),
+`not_encrypted` (BitLocker can say so outright) or `partly_encrypted` (encryption
+or decryption in progress or paused), with an optional `cipher` (`xts-aes-128`,
+`xts-aes-256`, `aes-128`, `aes-256`, the two `-diffuser` forms, or `hardware`) and
+`protection` (`on` or `off`; off on an encrypted volume means BitLocker is
+suspended). Before 1.11.0 nothing was read on Windows. On Linux
 only the root filesystem is looked at, and only for dm-crypt:
 `system_volume` is `encrypted` (with `method`, e.g. `luks2`) or
 `none_detected`, which means exactly "no dm-crypt under `/`". ZFS native
@@ -545,6 +557,10 @@ blocked to one taken on a stand.
 
 **1.10.0+.** `loadbearer soak` also takes `--collect uptime,elevation,security`
 and `--config FILE`, as `run` does; see
-[Run block and opt-in categories](#run-block-and-opt-in-categories). `soak` uses
+[Run block and opt-in categories](#run-block-and-opt-in-categories). **1.11.0+.**
+With `--collect`, the soak's text report also has a `Collected on request
+(--collect)` section under the machine line, with the same rows and wording as
+`info`; anything asked for and not readable shows as `unknown`. Without it the
+report is unchanged, and the JSON document is unchanged either way. `soak` uses
 only the file's `collect` list, and `run --soak` is unchanged: it has the
 run's own `run` block.

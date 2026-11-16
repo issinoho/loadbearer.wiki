@@ -307,7 +307,9 @@ Fields are absent where firmware doesn't report them, and on Linux the
 UUID and serial are root-only, so an unprivileged run gets fewer of
 them. On Windows this reads the registry and the SMBIOS table directly:
 no WMI, no `wmic` (removed from current Windows), no child process, and
-it works in the SYSTEM/Session 0 context a deploy runs in.
+it works in the SYSTEM/Session 0 context a deploy runs in. (The one use of WMI is
+BitLocker, only on request and only when elevated; see
+[What a run touches](#what-a-run-touches).)
 
 **`--tag k=v`** supplies what the firmware can't: site, department,
 deployment ring, cost centre. Your deployment tool already knows all of
@@ -398,7 +400,7 @@ jq -r 'select(any(.machine.memory.modules[]?; (.configured_speed_mts // .speed_m
 adds `machine.boot`, `run.elevated` and `machine.security`, read only when
 named. **1.10.0+.** `soak` and `info` accept `--collect` and `--config FILE` as
 well, taking only `collect` from the file. A missing block means *not asked* if its name isn't in `run.collect`,
-and *asked but unreadable* if it is. Disk encryption is not read on Windows.
+and *asked but unreadable* if it is. **1.11.0+.** Disk encryption is read on Windows only on an elevated run (a SYSTEM scheduled task is elevated), through WMI; an unelevated Windows run, or one from before 1.11.0, has no `disk_encryption`.
 Fields and the privacy reasoning:
 [Run block and opt-in categories](Benchmark-Methodology#run-block-and-opt-in-categories).
 
@@ -795,6 +797,16 @@ entirely if your policy forbids the extra file. See
 
 ## What a run touches
 
+- **WMI and COM, one exception (1.11.0+):** loadbearer uses no WMI and no COM, with
+  one exception. Only with `--collect security`, only on Windows and only when
+  the run is **elevated** (a deploy tool or scheduled task running as SYSTEM is),
+  it reads BitLocker's state through WMI: four properties of
+  `Win32_EncryptableVolume` (`DriveLetter`, `ConversionStatus`,
+  `ProtectionStatus`, `EncryptionMethod`), of the system volume only. No volume
+  ID, key protector or recovery information, and no other volume. It runs on a
+  thread of its own and gives up after ten seconds; unelevated, or if WMI gives
+  no answer, the part is simply absent. Still no child process. See
+  [PRIVACY.md](https://github.com/issinoho/loadbearer/blob/main/PRIVACY.md#collected-only-when-asked-for).
 - **Writes:** the scratch file and the `--output` file under
   `--target-dir`, plus a diagnostic log (default `%LOCALAPPDATA%`,
   `--log-file` to place it, `--no-log` to suppress it). Nothing else on
@@ -803,7 +815,7 @@ entirely if your policy forbids the extra file. See
   result — and, from 1.9.0, a status record when a run is skipped — to the
   server you name. The `network` component is loopback (`127.0.0.1`) only.
 - **Privilege:** none required. Runs fine as a standard user or as
-  SYSTEM.
+  SYSTEM. Only the BitLocker read above needs an elevated run.
 - **Processes:** none spawned.
 - **Persistence:** none. It runs and exits.
 - **Reads:** machine inventory only — CPU, RAM, disks, GPU, and (on a
@@ -812,7 +824,7 @@ entirely if your policy forbids the extra file. See
   the read-only `MachineGuid` registry value under
   `HKLM\SOFTWARE\Microsoft\Cryptography` and the SMBIOS table via
   `GetSystemFirmwareTable`; on Linux `/etc/machine-id` and
-  `/sys/class/dmi/id/`. No WMI, no `wmic`, no child process. All of it
+  `/sys/class/dmi/id/`. No WMI for this (the one exception is above), no `wmic`, no child process. All of it
   lands in the `--output` JSON's `machine` block.
   A machine running **on battery** during the sweep is flagged in the
   report — its clocks may be power-capped, so prefer scheduling the run
@@ -825,8 +837,9 @@ entirely if your policy forbids the extra file. See
   and the memory layout (Memory Device entries of the same SMBIOS table; on
   Linux `/sys/firmware/dmi/tables/DMI`, root-only). No module serial number or
   part number. Only with `--collect`: uptime, whether the run is elevated, and
-  firmware mode, Secure Boot, TPM and (Linux) dm-crypt state, all by ordinary
-  reads, never otherwise.
+  firmware mode, Secure Boot, TPM and disk encryption: dm-crypt state on Linux by
+  ordinary reads, and on Windows, from 1.11.0, BitLocker's state through the WMI
+  read above, on an elevated run only. Never otherwise.
 - **Identifying data:** the result file therefore contains the machine's
   serial number and firmware UUID. That's the point — it's what makes a
   sweep correlatable — but it also makes the file a machine fingerprint
