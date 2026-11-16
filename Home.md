@@ -100,7 +100,7 @@ the wiki links back to it rather than repeating it.
 
 ## Design notes
 
-loadbearer never touches the network, needs no elevated privileges, and
+loadbearer touches the network only when asked (`--net-target`, `--upload`), needs no elevated privileges (the BitLocker read is skipped without them), and
 runs with no configuration. A `run` writes a few GiB to `--target-dir`
 for the disk benchmark and deletes it afterwards; `--only cpu,memory`
 skips that entirely.

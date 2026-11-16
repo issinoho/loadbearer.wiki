@@ -484,7 +484,7 @@ guessed. On Windows `system_volume` is `encrypted` (method `bitlocker`),
 or decryption in progress or paused), with an optional `cipher` (`xts-aes-128`,
 `xts-aes-256`, `aes-128`, `aes-256`, the two `-diffuser` forms, or `hardware`) and
 `protection` (`on` or `off`; off on an encrypted volume means BitLocker is
-suspended). Before 1.11.0 nothing was read on Windows. On Linux
+suspended). `info`, the results summary and the soak report show it as, for example, `encrypted (BitLocker, XTS-AES 256, protection on)`. Before 1.11.0 nothing was read on Windows. On Linux
 only the root filesystem is looked at, and only for dm-crypt:
 `system_volume` is `encrypted` (with `method`, e.g. `luks2`) or
 `none_detected`, which means exactly "no dm-crypt under `/`". ZFS native

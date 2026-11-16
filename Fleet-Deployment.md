@@ -83,7 +83,7 @@ same benchmark and the results are directly comparable. Don't pass
 > mechanics around them have not been exercised. Corrections welcome.
 
 **By default `loadbearer` does not deliver its own output.** It spawns no
-process and makes no network call unless you pass `--upload` (see
+process and makes no network call unless you pass `--upload` or `--net-target` (see
 [What a run touches](#what-a-run-touches)), so it writes a file locally and
 stops. Something else always moves that
 file to where the analysis reads it.
@@ -400,7 +400,7 @@ jq -r 'select(any(.machine.memory.modules[]?; (.configured_speed_mts // .speed_m
 adds `machine.boot`, `run.elevated` and `machine.security`, read only when
 named. **1.10.0+.** `soak` and `info` accept `--collect` and `--config FILE` as
 well, taking only `collect` from the file. A missing block means *not asked* if its name isn't in `run.collect`,
-and *asked but unreadable* if it is. **1.11.0+.** Disk encryption is read on Windows only on an elevated run (a SYSTEM scheduled task is elevated), through WMI; an unelevated Windows run, or one from before 1.11.0, has no `disk_encryption`.
+and *asked but unreadable* if it is. **1.11.0+.** Disk encryption is read on Windows only on an elevated run (a SYSTEM scheduled task is elevated), through WMI; an unelevated Windows run, or one from before 1.11.0, has no `disk_encryption`. Upgrade loadbearer-fleet to 0.14.0 or later first, so it understands the BitLocker values.
 Fields and the privacy reasoning:
 [Run block and opt-in categories](Benchmark-Methodology#run-block-and-opt-in-categories).
 
@@ -811,7 +811,7 @@ entirely if your policy forbids the extra file. See
   `--target-dir`, plus a diagnostic log (default `%LOCALAPPDATA%`,
   `--log-file` to place it, `--no-log` to suppress it). Nothing else on
   disk, nothing in the registry.
-- **Network:** none unless you pass `--upload` (from 1.8.0), which posts the
+- **Network:** none unless you pass `--net-target` (a link test, to a host you name) or `--upload` (from 1.8.0), which posts the
   result — and, from 1.9.0, a status record when a run is skipped — to the
   server you name. The `network` component is loopback (`127.0.0.1`) only.
 - **Privilege:** none required. Runs fine as a standard user or as
